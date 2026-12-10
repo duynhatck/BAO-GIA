@@ -199,6 +199,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .mpick{display:flex;flex-direction:column;gap:2px}
 .mpick label{font-size:11.5px;color:var(--ink3);font-weight:600}
 .mpick input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;font-weight:700;font-size:15px}
+.xlbtn{background:linear-gradient(180deg,#2486e8,#1462c4);color:#fff;border:0;font-weight:700;box-shadow:0 4px 12px rgba(20,98,196,.3);padding:11px 16px}
 .btn.big{padding:12px 18px;font-size:15px}
 .btn.pri{background:linear-gradient(180deg,#19a35f,#128049);box-shadow:0 6px 18px rgba(18,128,73,.3)}
 .btn.ghost{color:var(--ink3)}
@@ -289,7 +290,8 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
   .brand .co{font-size:10px;letter-spacing:.4px}.brand .tt{font-size:17px}
   .logo{width:40px;height:40px}.logo img{width:36px}
   .needit{grid-template-columns:1fr}
-  .btn.big{width:100%;justify-content:center}
+  .xlbtn{background:linear-gradient(180deg,#2486e8,#1462c4);color:#fff;border:0;font-weight:700;box-shadow:0 4px 12px rgba(20,98,196,.3);padding:11px 16px}
+.btn.big{width:100%;justify-content:center}
   .kgrid .stat .v{font-size:22px}
 }
 @media (max-width:480px){.brand .tt{font-size:15px}.brand .co{font-size:9px}.top .in{gap:8px;padding:8px 10px}.ibtn{width:32px;height:32px}.sync{padding:6px}}
@@ -306,9 +308,9 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 </div></div>
 <div class="wrap">
   <div class="tabs">
-    <button class="tab on" data-tab="th" onclick="setTab('th')">Tổng hợp tháng</button>
-    <button class="tab" data-tab="lich" onclick="setTab('lich')">Lịch bảo trì</button>
-    <button class="tab" data-tab="tra" onclick="setTab('tra')">Tra cứu</button>
+    <button class="tab on" data-tab="th" onclick="setTab('th')">📊 Tổng hợp tháng</button>
+    <button class="tab" data-tab="lich" onclick="setTab('lich')">📅 Lịch bảo trì</button>
+    <button class="tab" data-tab="tra" onclick="setTab('tra')">🔍 Tra cứu</button>
   </div>
   <div id="view"></div>
 </div>
@@ -773,7 +775,7 @@ const ST = {
 /* ================= DỮ LIỆU ================= */
 // DB.ct: [{key,name,addr,phone,region,group,loai,han,cycle,start,_order}]
 // DB.lich: {key: {'2026-12': {v:'7, 21', x:true}}}
-let DB = { ct: [], lich: {}, nk: [], cc: [], alias: {}, closed: {} };
+let DB = { ct: [], lich: {}, nk: [], cc: [], alias: {}, closed: {}, hs: [] };
 let MATCH = null;   // chỉ mục so khớp tên
 
 function hdState(c, d) {   // 'BẢO TRÌ' | 'BẢO HÀNH' | 'HẾT HẠN' | ''
@@ -798,6 +800,7 @@ function applyData(j) {
     DB.alias[siteKey(a.text)] = { t: a.t, text: a.text, key: a.ct ? ns.map((n, i) => keyOf(n, as[i] || '')).join('||') : '' };
   });
   try { Object.assign(DB.alias, JSON.parse(store('th_alias') || '{}')); } catch (e) { }
+  DB.hs = (j.hs || []).map(h => ({ ...h, d_nhan: String(h.d_nhan || '').slice(0, 10) }));
   DB.closed = {}; (j.closed || []).forEach(r => { DB.closed[String(r.month).slice(0, 7)] = r.time; });
   buildIndex();
 }
@@ -1083,7 +1086,12 @@ function analyzeMonth(rows) {
   const scVisits = []; const seenSC = new Set();
   sc.forEach(r => { const k = (r.ctKey || r.site) + '#' + r.day; if (seenSC.has(k)) { scVisits.find(v => v.k === k).nv.add(r.nv); return; } seenSC.add(k); scVisits.push({ k, r, nv: new Set([r.nv]) }); });
   const midMonth = ym + '-15';
-  scVisits.forEach(v => { const c = v.r.ctKey && ctOf(v.r.ctKey); v.hd = c ? (hdState(c, `${ym}-${pad2(v.r.day || 15)}`) || 'KHÔNG HĐ') : 'KHÔNG HĐ'; v.remind = v.hd === 'HẾT HẠN' || v.hd === 'KHÔNG HĐ'; });
+  scVisits.forEach(v => {
+    const c = v.r.ctKey && ctOf(v.r.ctKey); v.hd = c ? (hdState(c, `${ym}-${pad2(v.r.day || 15)}`) || 'KHÔNG HĐ') : 'KHÔNG HĐ';
+    const nm = norm(c ? c.name : v.r.site);
+    v.bg = DB.hs.find(h => norm(h.ct) === nm && h.type !== 'Bảo trì' && h.d_nhan >= ymAdd(ym, -1) + '-15' && h.status !== 'Khách từ chối');
+    v.remind = (v.hd === 'HẾT HẠN' || v.hd === 'KHÔNG HĐ') && !v.bg;
+  });
   return {
     rows, visits, status, cc, staffNames, scVisits,
     need: rows.filter(r => r.need),
@@ -1142,19 +1150,19 @@ function viewMonth() {
     <div class="mpick"><label>Tháng tổng hợp</label><input type="month" value="${M.ym}" onchange="if(this.value){openMonth(this.value);render()}"></div>
     ${closed ? `<span class="pill c-green">Đã chốt ${esc(fmtD(String(closed).slice(0, 10)))}</span>` : `<span class="pill c-amber">Chưa chốt</span>`}
     <div class="sp"></div>
-    <button class="btn" onclick="exportExcel()">⬇ Xuất Excel</button>
+    <button class="btn xlbtn" onclick="exportExcel()">📊 Xuất Excel</button>
     <button class="btn pri big" onclick="closeMonth()">✔ Chốt tháng ${ymTxt(M.ym)}</button>
   </div>
   <div class="kgrid">
-    <div class="stat nav" style="cursor:default"><div class="l">Có lịch tháng</div><div class="v">${k.lich}</div></div>${card('done', 'Đã bảo trì', k.done, 'ok')}${card('miss', 'Chưa đi', k.miss, 'bad')}
-    <div class="stat pct"><div class="l">Hoàn thành</div><div class="v">${pct}%</div><div class="bar2"><i style="width:${pct}%"></i></div></div>
-    ${card('out', 'Đi ngoài lịch', k.out, 'bad2')}${card('sc', 'Lần sửa chữa', k.sc, 'warn2')}${card('sc', 'Sửa – chưa có BG', k.scBG, 'warn2')}${card('khac', 'Công trình mới', k.moi, 'info')}
+    <div class="stat nav" style="cursor:default"><div class="l">📋 Có lịch tháng</div><div class="v">${k.lich}</div></div>${card('done', '✅ Đã bảo trì', k.done, 'ok')}${card('miss', '⏰ Chưa đi', k.miss, 'bad')}
+    <div class="stat pct"><div class="l">🎯 Hoàn thành</div><div class="v">${pct}%</div><div class="bar2"><i style="width:${pct}%"></i></div></div>
+    ${card('out', '❗ Đi ngoài lịch', k.out, 'bad2')}${card('sc', '🔧 Lần sửa chữa', k.sc, 'warn2')}${card('sc', '⚠️ Sửa – chưa có BG', k.scBG, 'warn2')}${card('khac', '🆕 Công trình mới', k.moi, 'info')}
   </div>
   ${viewFiles()}
   ${R.need.length ? viewNeed() : ''}
   ${viewFuzzy()}
   <div class="seg sub">
-    ${[['miss', 'Chưa đi', k.miss], ['done', 'Đã bảo trì', k.done], ['out', 'Ngoài lịch', k.out], ['sc', 'Sửa chữa', k.sc], ['khac', 'Vận hành & việc khác', ''], ['nk', 'Nhật ký', R.rows.length], ['cc', 'Chấm công', '']]
+    ${[['miss', '⏰ Chưa đi', k.miss], ['done', '✅ Đã bảo trì', k.done], ['out', '❗ Ngoài lịch', k.out], ['sc', '🔧 Sửa chữa', k.sc], ['khac', '⚡ Vận hành & việc khác', ''], ['nk', '📒 Nhật ký', R.rows.length], ['cc', '🗓️ Chấm công', '']]
       .map(([kk, t, n]) => `<button class="${UI.sub === kk ? 'on' : ''}" onclick="UI.sub='${kk}';render()">${t}${n !== '' ? ` <i>${n}</i>` : ''}</button>`).join('')}
   </div>
   ${({ miss: () => viewStatusList('Chưa đi'), done: () => viewStatusList('Đã bảo trì'), out: () => viewStatusList('Ngoài lịch'), sc: viewSC, khac: viewKhac, nk: viewNK, cc: viewCC })[UI.sub]()}`;
@@ -1163,7 +1171,7 @@ function viewMonth() {
 function viewFiles() {
   const fs = M.files;
   return `<div class="sec stp">
-    <h4><span><b class="n">1</b> File nhân viên tháng ${ymTxt(M.ym)}</span><button class="btn sm" onclick="openRowForm()">+ Thêm dòng tay</button></h4>
+    <h4><span><b class="n">1</b> 📂 File nhân viên tháng ${ymTxt(M.ym)}</span><button class="btn sm" onclick="openRowForm()">+ Thêm dòng tay</button></h4>
     <label class="drop" id="drop" ondragover="event.preventDefault();this.classList.add('hov')" ondragleave="this.classList.remove('hov')" ondrop="event.preventDefault();this.classList.remove('hov');loadFiles(event.dataTransfer.files)">
       <input type="file" accept=".xlsx" multiple onchange="loadFiles(this.files);this.value=''">
       <b>Kéo 3 file Excel của nhân viên vào đây</b><span>hoặc bấm để chọn · đọc sheet "NHAT KY BAO TRI" · file nạp lại sẽ thay file cũ cùng nhân viên</span>
@@ -1182,7 +1190,7 @@ function viewNeed() {
   const groups = {};
   M.R.need.forEach(r => { const k = siteKey(r.site); (groups[k] = groups[k] || { site: r.site, rows: [] }).rows.push(r); });
   const items = Object.entries(groups);
-  return `<div class="sec need"><h4><span><b class="n orange">2</b> Tên chưa khớp danh sách công trình (${items.length})</span><span class="hint">Chọn 1 lần, app nhớ cho các tháng sau</span></h4>
+  return `<div class="sec need"><h4><span><b class="n orange">2</b> 🔍 Tên chưa khớp danh sách công trình (${items.length})</span><span class="hint">Chọn 1 lần, app nhớ cho các tháng sau</span></h4>
     ${items.map(([k, g]) => {
       const r0 = g.rows[0]; const cands = (r0.cands || []).filter(Boolean);
       // nhiều thang cùng 1 chủ (ANH KHUÊ, ANH KHUÊ T02) -> cho chọn cả
@@ -1277,8 +1285,8 @@ function viewSC() {
   if (!L.length) return `<div class="panel"><div class="empty">Không có lần sửa chữa</div></div>`;
   return `<div class="panel"><table><thead><tr><th>Ngày</th><th>Công trình</th><th>Nhân viên</th><th>Nội dung / vật tư</th><th>Hợp đồng</th><th>Nhắc báo giá</th></tr></thead><tbody>
     ${L.map(v => `<tr><td>${v.r.day ? pad2(v.r.day) + '/' + M.ym.slice(5) : '?'}</td><td>${v.r.ctKey ? ctLabel(v.r.ctKey) : esc(v.r.site)}</td><td>${esc([...v.nv].join(', '))}</td><td>${esc(v.r.job)}</td>
-      <td>${hdPill(v.hd === 'KHÔNG HĐ' ? 'KHÔNG HĐ' : v.hd)}</td><td>${v.remind ? '<span class="pill c-orange">⚠ Chưa có báo giá</span>' : ''}</td></tr>`).join('')}
-  </tbody></table><div class="hint pad">Chỉ nhắc khi công trình không có hợp đồng hoặc hợp đồng đã hết hạn. Công trình BẢO TRÌ / BẢO HÀNH còn hạn không nhắc.</div></div>`;
+      <td>${hdPill(v.hd === 'KHÔNG HĐ' ? 'KHÔNG HĐ' : v.hd)}</td><td>${v.remind ? '<span class="pill c-orange">⚠ Chưa có báo giá</span>' : v.bg ? `<span class="pill c-green">✓ Có BG ${esc(v.bg.soBG || '')}</span>` : ''}</td></tr>`).join('')}
+  </tbody></table><div class="hint pad">Chỉ nhắc khi công trình không có hợp đồng hoặc hợp đồng đã hết hạn, và bên app Báo giá chưa có hồ sơ cho công trình đó. Công trình BẢO TRÌ / BẢO HÀNH còn hạn không nhắc.</div></div>`;
 }
 function viewKhac() {
   const rows = M.R.rows.filter(r => ['VH', 'KHAC'].includes(r.kind));
@@ -1476,18 +1484,21 @@ function openCT(k) {
 function viewTra() {
   if (!M) openMonth(thisMonth());
   const cur = M.R.rows.map(r => { return { date: r.day ? `${M.ym}-${pad2(r.day)}` : M.ym, nv: r.nv, ct: ctNames(r) || r.site, kind: KINDS[r.kind].t, job: r.job, cur: 1 }; });
-  const all = DB.nk.filter(r => r.month !== M.ym).concat(cur);
+  const TY = { 'Sửa chữa': '🔧 Báo giá sửa chữa', 'Bảo trì': '📅 Báo giá bảo trì', 'Kiểm định': '⚖️ Báo giá kiểm định', 'Thang mới': '🏗️ Báo giá thang mới' };
+  const bg = DB.hs.map(h => ({ date: h.d_nhan || '', nv: (h.soBG ? h.soBG + ' · ' : '') + (h.status || ''), ct: h.ct, kind: TY[h.type] || 'Báo giá', job: [h.request, h.items].filter(Boolean).join(' · '), bg: 1 }));
+  const all = DB.nk.filter(r => r.month !== M.ym).concat(cur, bg);
   const q = norm(UI.tq);
   let list = all;
   if (q) list = list.filter(r => norm(r.ct + ' ' + r.job + ' ' + r.raw + ' ' + r.nv).includes(q));
-  if (UI.tkind) list = list.filter(r => r.kind === UI.tkind);
+  if (UI.tkind === 'BG') list = list.filter(r => r.bg); else if (UI.tkind) list = list.filter(r => r.kind === UI.tkind);
   list = list.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300);
   const kinds = ['Sửa chữa', 'Bảo trì + sửa', 'Bảo trì', 'Vận hành', 'Việc khác'];
-  return `<div class="bar"><div class="search"><span>🔍</span><input placeholder="Tìm vật tư, công trình, nhân viên… (vd: ups, acquy, board)" value="${esc(UI.tq)}" oninput="UI.tq=this.value;clearTimeout(window._tt);window._tt=setTimeout(()=>{render();const i=$('.search input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)"></div></div>
-  <div class="chips">${['', ...kinds].map(k => `<button class="chip ${UI.tkind === k ? 'on' : ''}" onclick="UI.tkind='${k}';render()">${k || 'Tất cả'}</button>`).join('')}</div>
-  <div class="panel"><table><thead><tr><th>Ngày</th><th>Công trình</th><th>Loại</th><th>Nội dung</th><th>Nhân viên</th></tr></thead><tbody>
-    ${list.map(r => `<tr><td>${fmtD(r.date)}${r.cur ? ' <span class="tag">chưa chốt</span>' : ''}</td><td><b>${esc(r.ct)}</b></td><td>${esc(r.kind)}</td><td>${esc(r.job)}</td><td class="sub">${esc(r.nv)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Không có kết quả</td></tr>'}
-  </tbody></table></div><div class="hint">Gồm các tháng đã chốt và tháng đang tổng hợp. Hiện tối đa 300 dòng mới nhất.</div>`;
+  const KI = { 'Sửa chữa': '🔧', 'Bảo trì + sửa': '🛠️', 'Bảo trì': '📅', 'Vận hành': '⚡', 'Việc khác': '📋' };
+  return `<div class="bar"><div class="search"><span>🔍</span><input placeholder="Tìm vật tư, công trình, nhân viên, số BG… (vd: ups, acquy, board)" value="${esc(UI.tq)}" oninput="UI.tq=this.value;clearTimeout(window._tt);window._tt=setTimeout(()=>{render();const i=$('.search input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)"></div></div>
+  <div class="chips">${['', ...kinds].map(k => `<button class="chip ${UI.tkind === k ? 'on' : ''}" onclick="UI.tkind='${k}';render()">${k ? KI[k] + ' ' + k : 'Tất cả'}</button>`).join('')}<button class="chip ${UI.tkind === 'BG' ? 'on' : ''}" onclick="UI.tkind='BG';render()">💰 Hồ sơ báo giá <i>${DB.hs.length}</i></button></div>
+  <div class="panel"><table><thead><tr><th>Ngày</th><th>Công trình</th><th>Loại</th><th>Nội dung / vật tư</th><th>Nhân viên / số BG</th></tr></thead><tbody>
+    ${list.map(r => `<tr><td>${fmtD(r.date)}${r.cur ? ' <span class="tag">chưa chốt</span>' : ''}${r.bg ? ' <span class="tag">app Báo giá</span>' : ''}</td><td><b>${esc(r.ct)}</b></td><td>${esc(r.kind)}</td><td>${esc(r.job)}</td><td class="sub">${esc(r.nv)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Không có kết quả</td></tr>'}
+  </tbody></table></div><div class="hint">Gồm nhật ký nhân viên (các tháng đã chốt + tháng đang tổng hợp) và hồ sơ bên app Báo giá. Hiện tối đa 300 dòng mới nhất.</div>`;
 }
 
 /* ================= MODAL / XÁC NHẬN / PIN ================= */
