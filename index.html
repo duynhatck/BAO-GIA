@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hiệp Đức – Báo giá & Công nợ</title>
-<meta name="claude:search" content="Ứng dụng theo dõi báo giá sửa chữa, bảo trì, kiểm định thang máy cho kế toán: tiếp nhận, báo giá, khách đồng ý, gửi vật tư, thi công, nghiệm thu và thu công nợ. Đổi trạng thái là tự ghi ngày, gợi ý công trình từ danh mục, in bảng báo giá theo mẫu công ty, theo dõi nợ quá hạn. Giao diện sáng dạng bảng, dùng trên máy tính và điện thoại.">
+<meta name="claude:search" content="Ứng dụng theo dõi báo giá sửa chữa, bảo trì, kiểm định thang máy cho kế toán: tiếp nhận, báo giá, khách đồng ý, gửi vật tư, thi công, nghiệm thu, thu công nợ và chi phí (vận chuyển, sửa ngoài). Đổi trạng thái là tự ghi ngày, gợi ý công trình và vật tư, in bảng báo giá theo mẫu công ty, danh sách việc cần xử lý. Giao diện sáng dạng bảng, dùng trên máy tính và điện thoại.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/600.css">
@@ -184,9 +184,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 /* ---------- in báo giá (theo mẫu HDE) ---------- */
 #print{display:none}
 @media print{
-  body *{visibility:hidden}
-  #print,#print *{visibility:visible}
-  #print{display:block;position:absolute;left:0;top:0;width:100%}
+  body>*:not(#print){display:none!important}
+  #print{display:block;width:100%}
   @page{size:A4;margin:7mm 9mm}
 }
 #print{font-family:"Times New Roman",Times,serif;color:#000;font-size:13pt;line-height:1.28}
@@ -215,8 +214,34 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .logo{background:#fff;border:1px solid var(--line);overflow:hidden}
 .logo img{width:34px}
 .side{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
-.qmeta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .tag{font-size:11.5px;background:var(--line2);border-radius:6px;padding:1px 6px;color:var(--ink2);margin-left:4px}
+.ty{font-size:12px;font-weight:700;letter-spacing:.2px}
+tr.row td:first-child{box-shadow:inset 4px 0 0 var(--tc,transparent)}
+.card{border-left:4px solid var(--tc,var(--line))}
+.chip .cd{width:8px;height:8px;border-radius:50%;display:inline-block}
+.costline{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.todo{background:#fff;border:1px solid #f1d9a8;border-radius:var(--r);margin-bottom:12px;box-shadow:var(--sh)}
+.todo summary{padding:10px 14px;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center;list-style:none}
+.todo summary::-webkit-details-marker{display:none}
+.todo summary .n{background:#e8590c;color:#fff;border-radius:999px;padding:0 8px;font-size:12px}
+.todo .it{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 14px;border-top:1px solid var(--line2);cursor:pointer}
+.todo .it:hover{background:#fffaf0}
+.todo .why{font-size:12.5px;color:#b4470a}
+.todo .why.red{color:var(--red);font-weight:600}
+.todo .it .pill,.todo .it .mini{align-self:start}
+.ql textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 8px;background:#fbfcfe;resize:none;overflow:hidden;min-height:34px;line-height:1.35}
+.ql textarea:focus{outline:2px solid #b9cdf5;border-color:#8fb0ec;background:#fff}
+.ql td.it{position:relative}
+.pv{font-size:12.5px;color:var(--ink2);background:#f6f8fb;border-radius:6px;padding:4px 8px;margin-top:4px;font-family:"Times New Roman",serif}
+.fmt{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.fmt button{width:32px;height:30px;border:1px solid var(--line);background:#fff;border-radius:7px}
+.fmt button:hover{border-color:#9db4dd}
+.sync.busy .dot{background:var(--pri2);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.mini{font-size:12px;color:var(--ink3)}
+.kcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kcards .stat{cursor:default}
+.linkbtn{background:none;border:0;color:var(--ink3);font-size:13px;text-decoration:underline;padding:6px}
 </style>
 </head>
 <body>
@@ -225,7 +250,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
   <div class="logo"><img src="data:image/jpeg;base64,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" alt="HD"></div>
   <div class="brand"><b>Báo giá & Công nợ</b><small>CTY CP THANG MÁY HIỆP ĐỨC</small></div>
   <div class="sp"></div>
-  <div class="sync"><div class="dot" id="syncDot"></div><span id="syncTxt">Đang tải…</span></div>
+  <div class="sync" id="sync"><div class="dot" id="syncDot"></div><span id="syncTxt">Đang tải…</span></div>
   <button class="ibtn" title="Tải lại dữ liệu" onclick="loadAll()">⟳</button>
   <button class="ibtn" title="Cài đặt" onclick="openSettings()">⚙</button>
 </div></div>
@@ -235,6 +260,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
   <div class="tabs">
     <button class="tab on" data-tab="hs" onclick="setTab('hs')">Hồ sơ</button>
     <button class="tab" data-tab="no" onclick="setTab('no')">Công nợ</button>
+    <button class="tab" data-tab="cp" onclick="setTab('cp')">Chi phí</button>
     <button class="tab" data-tab="ct" onclick="setTab('ct')">Công trình</button>
   </div>
   <div id="view"></div>
@@ -254,16 +280,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 const DEMO_CT=[{"name":"ANH NHẤT - THANG 01","addr":"","region":"PHÚ QUỐC","loai":"BẢO HÀNH"},{"name":"ANH NHẤT - THANG 02","addr":"","region":"PHÚ QUỐC","loai":"BẢO HÀNH"},{"name":"TT XÉT NGHIỆM BMT","addr":"41 LÊ DUẨN, PHƯỜNG BUÔN MÊ THUỘC","region":"BUÔN MÊ THUỘC","loai":"BẢO HÀNH"},{"name":"ANH LỢI - BÀU BÀNG","addr":"LAI UYÊN , BÀU BÀNG , BÌNH DƯƠNG","region":"BÌNH DƯƠNG","loai":"BẢO TRÌ"},{"name":"ANH TOÀN - CHỊ DỊU","addr":"129 BÙI THỊ XUÂN, DĨ AN, BÌNH DƯƠNG","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"ANH PHÁT","addr":"BÌNH CHUẨN, THUẬN AN, BÌNH DƯƠNG","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"CTY BAO BÌ ĐÔNG Á","addr":"Lô D_7L1B_CN, đường NE7B, khu công nghiệp Mỹ Phước 3, Phường Thới Hoà, HCM","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"CÔ ÁI","addr":"Thửa đất số 2401, tờ bản đồ số 22, Khu Phố Tân Hòa, Phường Đông Hòa, TP. Hồ Chí Minh","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"CHÚ HƯNG","addr":"Thửa đất số 868, tờ bản đồ số 31, Khu Phố Tân Lập, Phường Đông Hòa, TP. Hồ Chí Minh","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"ANH LỰC","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"NGUYỄN THỊ XUÂN (CHỊ CHI)","addr":"KHU DÂN CƯ VĂN HẢI, LONG THÀNH","region":"LONG THÀNH","loai":"BẢO TRÌ"},{"name":"ANH TOÀN -VUS Long Thành","addr":"LÊ DUẨN, LONG THÀNH","region":"LONG THÀNH","loai":"BẢO TRÌ"},{"name":"ANH HỒNG","addr":"38 NGUYỄN AN NINH, LONG THÀNH","region":"LONG THÀNH","loai":"BẢO TRÌ"},{"name":"VPCC TRẦN ĐÌNH KHƯƠNG","addr":"B5-28 KHU TÁI ĐỊNH CƯ PHỐ CHỢ VÀ CHỢ MỚI LONG THÀNH, KHU CẦU XÉO","region":"LONG THÀNH","loai":"BẢO TRÌ"},{"name":"CHỊ PHƯƠNG THẢO","addr":"Tổ 6, ấp Xóm Gò, Bà Ký, Xã Long Phước, Long Thành","region":"LONG THÀNH","loai":"BẢO TRÌ"},{"name":"CẬU HÙNG","addr":"Phước Bình, Long Thành, Đồng Nai","region":"LONG THÀNH","loai":"BẢO HÀNH"},{"name":"ANH PHẠM QUANG PHÚC","addr":"Lô A15, Tái định cư Lâm Trường, Long Thành, ĐN","region":"LONG THÀNH","loai":"BẢO HÀNH"},{"name":"VĂN PHÒNG ĐẢNG ỦY CẦN GIUỘC","addr":"VĂN PHONG HUYỆN ỦY CẦN GIỘC LONG AN","region":"LONG AN","loai":"BẢO TRÌ"},{"name":"TRỊNH PHƯƠNG THẢO","addr":"7A THÁI VĂN LUNG, PHƯỜNG SÀI GÒN","region":"QUẬN 1","loai":"BẢO TRÌ"},{"name":"NHÀ HÁT TRẦN HỮU TRANG","addr":"136 TRẦN HƯNG ĐẠO","region":"QUẬN 1","loai":"BẢO TRÌ"},{"name":"THANG Ô TÔ","addr":"2F NGUYỄN THÀNH Ý, P.ĐA KAO, QUẬN 1","region":"QUẬN 1","loai":"BẢO HÀNH"},{"name":"ÂU THANH VÂN","addr":"NGUYỄN ĐÌNH THI, KDC GIA HÒA, PHƯỚC LONG B, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ANH NGỌC","addr":"40 ĐS 9B KDC GIA HÒA, PHƯỚC LONG B, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"CHỊ LÀNH","addr":"KHU DÂN CƯ KHANG ĐIỀN, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ANH THÀNH - GIA HÒA","addr":"132 HUY CẬN KDC GIA HÒA QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"MẦM NON CHÀO BÉ YÊU","addr":"39 NGUYỄN ĐÌNH THI, KDC GIA HÒA, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ANH KHƯƠNG","addr":"NGUYỄN DUY TRINH, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"CÔNG TY CỔ PHẦN M&E TKP","addr":"214 ĐƯỜNG III,KHU DÂN CƯ KHANG ĐIỀN, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"HAN SANG WOO - FUNITURE HANS","addr":"564 XA LỘ HÀ NỘI, PHƯỚC LONG A, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"HOÀNG THỊ MẾN","addr":"41 ĐƯỜNG SỐ 1, KHU DÂN CƯ PHÚ HỮU, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"CHÚ ĐỎ","addr":"SỐ 16 ĐƯỜNG TÂN LẬP 2, HIỆP PHÚ, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"MS TIÊN","addr":"T51-02 VINHOME GRANDPARK, NGUYỄN XIỂN, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"VŨ VĂN TRUNG (BÁC SƠN)","addr":"828 NGUYỄN DUY TRINH, PHÚ HỮU, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"NGUYỄN PHI LONG","addr":"3 ĐƯỜNG SỐ 7, KHU TĐC LONG SƠN, LONG BÌNH, QUẬN 9","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"CHỊ THƯ - VẠN PHÚC","addr":"SỐ 15, ĐƯỜNG SỐ 7, KHU DÂN CƯ VẠN PHÚC, THỦ ĐỨC","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ANH CÔNG - VẠN PHÚC","addr":"SỐ 35 ĐƯỜNG 27, KĐT VẠN PHÚC, TP. THỦ ĐỨC","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"KS HOÀNG GIA","addr":"92-94 Đường D1, P. Hiệp Phú, TP Thủ Đức.","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ANH TUẤN - KHANG ĐIỀN","addr":"KDC KHANG ĐIỀN, PHƯỚC LONG B, TP. THỦ ĐỨC, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"CHÚ PHƯỢNG","addr":"D11, KDC An Thiên Lý, Phước Long B, TP Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"CHÚ LIỄU","addr":"203 Đường số III, KDC Khang Điền, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ĐOÀN CƯỜNG","addr":"KDC KHANG ĐIỀN, PHƯỚC LONG B, TP. THỦ ĐỨC, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ANH NHIỆM T1","addr":"KDC KHANG ĐIỀN, PHƯỚC LONG B, TP. THỦ ĐỨC, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ANH NHIỆM T2","addr":"KDC KHANG ĐIỀN, PHƯỚC LONG B, TP. THỦ ĐỨC, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"AN VŨ","addr":"79 Út Trà Ôn, KDC Gia Hòa, Phước Long B, TP Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"CHỊ VÂN - ANH SÁNG","addr":"18 - 20, Đường số 11, Phước Long B, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ANH KHUÊ","addr":"Đường D9, KDC An Thiên Lý, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"ANH KHUÊ T02","addr":"Đường D5, KDC An Thiên Lý, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH NGUYỆN","addr":"Đường D10, KDC An Thiên Lý, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO TRÌ"},{"name":"CHÚ XÃ","addr":"Đường D9B.16 KDC Gia Hòa, Phường Phước Long B, TP. Thủ Đức.","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"CHÚ THANH (MN KIDDO)","addr":"247, Đường số III, KDC KHANG ĐIỀN","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"CHÚ HÒA","addr":"D10.67 KDC An Thiên Lý, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH DŨNG","addr":"D10.16 KDC An Thiên Lý, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH HẢI","addr":"Số 2 Đường số 4, P. Hiệp Bình Chánh, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"CHÚ CƯỜNG","addr":"198 (A07)Đường số III, KDC Khang Điền, TP Thủ Đức ( Đối diện cf ông Bầu_)","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH QUYẾT","addr":"D10.46 KDC An Thiên Lý, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH THÔNG - QL13","addr":"Quốc lộ 13, Hiệp Bình Phước, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH HUỲNH CÔNG VINH","addr":"D5.91, KDC An Thiên Lý, TP. Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH TẠ VĂN THIỆN","addr":"B0.21 KDC Khang Điền, P. Phước Long B, TP. Thủ Đức, TP.HCM.","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"CÔ TUYẾT","addr":"Số 404 Lê Văn Việt, P. Tăng Nhơn Phú, TP.HCM.","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH NGUYỄN THANH NAM","addr":"Đường Phạm Trọng Cầu, KDC Gia Hòa, Phước Long B, TĐ","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH BÙI ĐỨC VIÊN","addr":"Đường số 33, Phước Long, Thủ Đức","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH HỒ TRỌNG QUÝ","addr":"KDC KHANG ĐIỀN, PHƯỚC LONG B, TP. THỦ ĐỨC, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH THÀNH - KHANG ĐIỀN","addr":"KDC KHANG ĐIỀN, PHƯỚC LONG B, TP. THỦ ĐỨC, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH THÀNH - AN THIÊN LÝ","addr":"D05, KDC AN THIÊN LÝ, PHƯỚC LONG B, TP. THỦ ĐỨC, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH PHAN DUY LĂNG","addr":"125 Út Trà Ôn, P, Phước Long, TP.HCM.","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ANH HOÀNG QUỐC TOẢN","addr":"70/1F, KP 33, Phường Phước Long, TP HCM.","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"CHÚ NGUYỄN VĂN ĐẢM","addr":"D05 - 94, KDC An Thiên Lý, P. Phước Long, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"CÔ LAN (HẾT BH TẶNG CÔ 1 NĂM BT)","addr":"Số nhà 3, Đường D1 A, Khu Trí Kiệt, P.Phước Long, TP. Hồ Chí Minh.","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"CHỊ NGUYỄN THỊ MỸ DUNG","addr":"38/3C Đường 147, Phường Phước Long","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ÔNG ĐOÀN VĂN TÂN","addr":"HUY CẬN, KDC GIA HÒA, P.PHƯỚC LONG, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ÔNG NGUYỄN MẠNH GIÁP","addr":"Lô 54 đường D5, KDC An Thiên Lý, Phường Phước Long, TP. Hồ Chí Minh","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"BÀ TRÀNG THỊ TÍNH","addr":"Đường III, KDC Khang Điền, Phường Phước Long, TP. Hồ Chí Minh","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"ÔNG LÔ VŨ HÙNG","addr":"Hẻm 16 Đường 297. P. Phước Long, TP.HCM","region":"THỦ ĐỨC","loai":"BẢO HÀNH"},{"name":"TRƯỜNG QUỐC THẢO","addr":"51 TRẦN QUANG DIỆU, PHƯỜNG 13, QUẬN 3","region":"QUẬN 3","loai":"BẢO TRÌ"},{"name":"NGUYỄN VIỄN THÀNH","addr":"331 GIA PHÚ, PHƯỜNG 3, QUẬN 6","region":"QUẬN 6","loai":"BẢO TRÌ"},{"name":"NGUYỄN VIỄN THÀNH (QUẬN 6)","addr":"96 CHU VĂN AN, Q6","region":"QUẬN 6","loai":"BẢO TRÌ"},{"name":"NGUYỄN VIỄN THÀNH (TH1) (BẢO TRÌ-THU TIỀN)","addr":"122B PHAN VĂN KHỎE, PHƯỜNG 1, QUẬN 6 (THANG TỜI)","region":"QUẬN 6","loai":""},{"name":"ANH HIỆP","addr":"1041/80/14 TRẦN XUÂN SOẠN, QUẬN 7","region":"QUẬN 7","loai":"BẢO TRÌ"},{"name":"TỊNH THẤT ĐỊNH THÀNH","addr":"106A PHAN HUY TRỰC, TÂN KIỂNG, QUẬN 7","region":"QUẬN 7","loai":"BẢO TRÌ"},{"name":"CHÙA THIÊN TRÚC","addr":"HUỲNH TẤN PHÁT, QUẬN 7","region":"QUẬN 7","loai":"BẢO TRÌ"},{"name":"12CHÚ HÙNG ANH","addr":"B66 D5A Phường Phú Mỹ, Quận 07","region":"QUẬN 7","loai":"BẢO TRÌ"},{"name":"CHÚ TIÊN","addr":"836/2 HUỲNH TẤN PHÁT","region":"QUẬN 7","loai":"BẢO HÀNH"},{"name":"LÝ HỒNG NGỌC (CHỊ GIÀU-CÔ MAI)","addr":"390B NGÔ GIA TỰ, PHƯỜNG 4, QUẬN 10","region":"QUẬN 10","loai":"BẢO TRÌ"},{"name":"ANH CƯỜNG -Q10","addr":"224/18 LÝ THƯỜNG KIỆT, QUẬN 10","region":"QUẬN 10","loai":"BẢO TRÌ"},{"name":"MN SÓC BÔNG","addr":"18F QUÁN TRE, P.TRUNG MỸ TÂY, QUẬN 12","region":"QUẬN 12","loai":"BẢO TRÌ"},{"name":"NGUYỄN THỊ THU HÀ","addr":"154 PHẠM VĂN BẠCH, PHƯỜNG 15, TÂN BÌNH","region":"QUẬN TÂN BÌNH","loai":"BẢO TRÌ"},{"name":"CHÚ SƠN (Nguyễn Anh Sơn)","addr":"156/1/17 Cộng Hòa, P,12, Tân Bình","region":"QUẬN TÂN BÌNH","loai":"BẢO HÀNH"},{"name":"CHỊ BÍCH (Tiệm bánh Hoàng Gia)","addr":"55 Nguyễn Thanh Tuyền, Phường 02, Tân Bình, TP.Hồ Chí Minh.","region":"QUẬN TÂN BÌNH","loai":"BẢO TRÌ"},{"name":"NGUYỄN XUÂN TƯỜNG KHANH (KS NGỌC CHÂU)","addr":"18 THÍCH QUẢNG ĐỨC, PHƯỜNG 5, PHÚ NHUẬN","region":"Q. PHÚ NHUẬN","loai":"BẢO TRÌ"},{"name":"CHỊ DUNG + ANH THIÊN","addr":"THÍCH QUẢNG ĐỨC, PHƯỜNG 5, PHÚ NHUẬN","region":"Q. PHÚ NHUẬN","loai":"BẢO TRÌ"},{"name":"CÔ TUYẾT BÌNH TÂN","addr":"182/8/21 ĐƯỜNG 26/3, PHƯỜNG BHH","region":"BÌNH TÂN","loai":"BẢO HÀNH"},{"name":"TẠ HUỆ BÌNH","addr":"43B VÀNH ĐAI TRONG, BÌNH TRỊ ĐÔNG B, BÌNH TÂN","region":"BÌNH TÂN","loai":"BẢO TRÌ"},{"name":"TRỊNH ĐÌNH KHÔI","addr":"44/7/15 ĐƯỜNG SỐ 1, BÌNH TRỊ ĐÔNG A, BÌNH TÂN","region":"BÌNH TÂN","loai":"BẢO TRÌ"},{"name":"NGUYỄN TRỌNG PHONG","addr":"23/44B NGUYỄN HỮU TIẾN, TÂY THẠNH, TÂN PHÚ","region":"TÂN PHÚ","loai":"BẢO TRÌ"},{"name":"ANH PHONG - NHÀ TRỌ","addr":"23/46 NGUYỄN HỮU TIẾN, TÂY THẠNH, TÂN PHÚ","region":"TÂN PHÚ","loai":"BẢO TRÌ"},{"name":"ANH PHONG","addr":"165/10 Tây Thạnh, Phường Tây Thạnh, Tân Phú","region":"TÂN PHÚ","loai":"BẢO HÀNH"},{"name":"CÔ LÂM","addr":"23/43 NGUYỄN HỮU TIẾN, TÂY THẠNH, TÂN PHÚ","region":"TÂN PHÚ","loai":"BẢO TRÌ"},{"name":"CÔ THỦY","addr":"212/27 THOẠI NGỌC HẦU, TÂN PHÚ","region":"TÂN PHÚ","loai":"BẢO TRÌ"},{"name":"ĐẶNG VĂN HÙNG","addr":"369 LÊ TRỌNG TẤN, SƠN KỲ, TÂN PHÚ","region":"TÂN PHÚ","loai":"BẢO TRÌ"},{"name":"ĐẶNG VĂN HÙNG (TÂN PHÚ)","addr":"263A TÂN QUÝ, TÂN PHÚ","region":"TÂN PHÚ","loai":"BẢO TRÌ"},{"name":"NGUYỄN VĂN TRUNG","addr":"2/45 DIỆP MINH CHÂU, TÂN PHÚ","region":"TÂN PHÚ","loai":"BẢO TRÌ"},{"name":"ĐẶNG THỊ KHÁNH","addr":"496 TÂN KỲ TÂN QUÝ, TÂN PHÚ","region":"TÂN PHÚ","loai":"BẢO TRÌ"},{"name":"LÊ KIM SANG","addr":"35 CÂY KEO, HIỆP TÂN, TÂN PHÚ","region":"TÂN PHÚ","loai":"BẢO TRÌ"},{"name":"CHỊ LÌU CẨM LIÊN","addr":"173/35 Khuông Việt, P. Phú Trung, Q.Tân Phú, TP.HCM.","region":"TÂN PHÚ","loai":"BẢO HÀNH"},{"name":"CTY HIỀN MINH","addr":"","region":"TÂN PHÚ","loai":"BẢO HÀNH"},{"name":"CHÚ NHÂN","addr":"45D/11 ĐƯỜNG D5, BÌNH THẠNH","region":"BÌNH THẠNH","loai":"BẢO TRÌ"},{"name":"ANH HÙNG BTH","addr":"692/4 XÔ VIẾT NGHỆ TĨNH, BÌNH THẠNH","region":"BÌNH THẠNH","loai":"BẢO TRÌ"},{"name":"LÊ MINH BA","addr":"194/17 BÙI ĐÌNH TÚY, BÌNH THẠNH","region":"BÌNH THẠNH","loai":"BẢO TRÌ"},{"name":"VĂN PHÒNG HDE","addr":"32/10 NGUYỄN HUY LƯỢNG, PHƯỜNG 14, BÌNH THẠNH","region":"BÌNH THẠNH","loai":""},{"name":"CẬU HỌC-CẬU PHÚC-CHÚ HẬU","addr":"5/101/81 NƠ TRANG LONG, BÌNH THẠNH","region":"BÌNH THẠNH","loai":"BẢO TRÌ"},{"name":"CHỊ LY + ANH TÍN","addr":"261/37/21D CHU VĂN AN, PHƯỜNG 12, BÌNH THẠNH","region":"BÌNH THẠNH","loai":"BẢO TRÌ"},{"name":"TYNAHOME","addr":"685/66/18 Xô Viết Nghệ Tĩnh, TP.HCM","region":"BÌNH THẠNH","loai":"BẢO TRÌ"},{"name":"TYNAHOME (BÌNH THẠNH)","addr":"220/9/59 Xô Viết Nghệ Tĩnh, TP.HCM","region":"BÌNH THẠNH","loai":"BẢO TRÌ"},{"name":"NGUYỄN THỊ BĂNG THÙY","addr":"24B ĐINH BỘ LĨNH, PHƯỜNG 24, BÌNH THẠNH","region":"BÌNH THẠNH","loai":"BẢO TRÌ"},{"name":"CHÙA GIÁC HOA","addr":"15/7 NƠ TRANG LONG, P.BÌNH THẠNH","region":"BÌNH THẠNH","loai":"BẢO HÀNH"},{"name":"CHỊ BÌNH - BÌNH LỢI","addr":"106/11 BÌNH LỢI, P.13, BÌNH THẠNH","region":"BÌNH THẠNH","loai":"BẢO HÀNH"},{"name":"ANH BÙI THÀNH TRUNG","addr":"372/41A Điện Biên Phủ, P. Gia Định","region":"BÌNH THẠNH","loai":"BẢO HÀNH"},{"name":"CHÚ ĐÀM","addr":"175B ĐƯỜNG SỐ 20, P05, GÒ VẤP","region":"GÒ VẤP","loai":"BẢO TRÌ"},{"name":"BS VƯƠNG","addr":"23 ĐƯỜNG SỐ 5, PHƯỜNG 17, Q.GÒ VẤP","region":"GÒ VẤP","loai":"BẢO TRÌ"},{"name":"TRẦN NGỌC PHỤNG","addr":"4/97 NHỊ TÂN 2, TÂN THỚI NHÌ, HÓC MÔN","region":"HÓC MÔN - CỦ CHI","loai":"BẢO TRÌ"},{"name":"CÔ MIÊNG CC","addr":"THỊ TRẤN CỦ CHI","region":"HÓC MÔN - CỦ CHI","loai":"BẢO TRÌ"},{"name":"VĂN PHÒNG Z30D","addr":"HÀM TÂN, BÌNH THUẬN","region":"BÌNH THUẬN","loai":"BẢO TRÌ"},{"name":"ANH HIẾU","addr":"SỐ 11, VÕ MINH ĐỨC, TP. THỦ DẦU MỘT","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"CHỊ MAI","addr":"KDC VSIP1","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"ANH TRUNG (Bibiconcept)","addr":"LÔ B4/5, CHỢ MỚI LONG THÀNH","region":"BÌNH DƯƠNG","loai":"BẢO TRÌ"},{"name":"SIÊU THỊ HI MART","addr":"24 NGUYỄN VĂN HƯỞNG, THẢO ĐIỀN, QUẬN 2","region":"BÌNH DƯƠNG","loai":"BẢO TRÌ"},{"name":"CELLPHONES - DIỆU PHÚC","addr":"220 TRẦN QUANG KHẢI, QUẬN 1","region":"BÌNH DƯƠNG","loai":"BẢO TRÌ"},{"name":"ANH NGHỊ","addr":"102/144 LÊ VĂN THỌ, P.11, Q. GÒ VẤP","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"ĐẶNG VĂN BÌNH","addr":"512 TRƯỜNG CHINH, PHƯỜNG 13, TÂN BÌNH","region":"BÌNH DƯƠNG","loai":"BẢO TRÌ"},{"name":"CHÚ QUANG","addr":"Đường D11, KDC An Thiên Lý, TP. Thủ Đức","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"ANH VĂN QUANG","addr":"Đường D13, KDC An Thiên Lý, TP. Thủ Đức","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"ANH HẢI (KS BÌNH LUẬN 2)","addr":"CHƠN THÀNH, BÌNH PHƯỚC","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"ANH LUẬN - CHỊ HƯƠNG (BT theo yêu cầu của khách, 1tr2/lần, thông báo cho khách trước khi đến)","addr":"CHƠN THÀNH, BÌNH PHƯỚC","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"ANH TRƯỞNG BA SON","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"ĐÀM VIỆT TRUNG","addr":"12 ÚT TRÀ ÔN, KHU DÂN CƯ GIA HÒA, QUẬN 9","region":"BÌNH DƯƠNG","loai":"BẢO TRÌ"},{"name":"ĐIỆN THOẠI VUI","addr":"30B HỒ HẢO HỚN, P. Cô Giang, Quận 1","region":"BÌNH DƯƠNG","loai":"BẢO TRÌ"},{"name":"ANH HOÀNG","addr":"HƯNG PHƯỚC 3, QUẬN 7","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"NHÀ TRỌ ĐĂNG HUY","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH DŨNG (BÌNH DƯƠNG)","addr":"70 BÌNH QUỚI, BÌNH THẠNH.","region":"BÌNH DƯƠNG","loai":"BẢO HÀNH"},{"name":"ANH CHƯƠNG (đã bán nhà)","addr":"537 LÊ DUẨN","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH THÔNG - TÂN PHÚ","addr":"688/115 TÂN KỲ TÂN QUÝ, TÂN PHÚ","region":"BÌNH DƯƠNG","loai":""},{"name":"CHÚ THƯ","addr":"01 ĐƯỜNG SỐ 01, PHƯỚC LONG B, QUẬN 09","region":"BÌNH DƯƠNG","loai":""},{"name":"CHỊ ÁNH","addr":"HUY CẬN KDC GIA HÒA QUẬN 9","region":"BÌNH DƯƠNG","loai":""},{"name":"VÕ THỊ DUNG BD - APOLO ENGLISH","addr":"310 THÍCH QUÃNG ĐỨC, PHÚ CƯỜNG","region":"BÌNH DƯƠNG","loai":""},{"name":"MN NGUYỆT QUẾ","addr":"ĐƯỜNG SỐ 16, PHƯỜNG BHH 4, BÌNH TÂN","region":"BÌNH DƯƠNG","loai":""},{"name":"184 NVL","addr":"184 NGUYỄN VĂN LINH","region":"BÌNH DƯƠNG","loai":""},{"name":"VŨ THỊ PHƯỢNG","addr":"A11 KHU BIỆT THỰ LAN ANH, AN KHÁNH, QUẬN 2","region":"BÌNH DƯƠNG","loai":""},{"name":"THANG TP TBD","addr":"16 THẢO ĐIỀN, PHƯỜNG THẢO ĐIỀN QUẬN THỦ ĐỨC","region":"BÌNH DƯƠNG","loai":""},{"name":"BÁC LIÊM","addr":"SỐ 1 ĐƯỜNG SỐ 21, KP6, PHƯỚC LONG B, QUẬN 9","region":"BÌNH DƯƠNG","loai":""},{"name":"MN HIỆP BÌNH PHƯỚC","addr":"MẦM NON HIỆP BÌNH PHƯỚC","region":"BÌNH DƯƠNG","loai":""},{"name":"CHU PHƯỢNG","addr":"111 HUY CẬN, GIA HÒA","region":"BÌNH DƯƠNG","loai":""},{"name":"MN PHÚ HÒA ĐÔNG","addr":"MẦM NON PHÚ HÒA ĐÔNG","region":"BÌNH DƯƠNG","loai":""},{"name":"NGUYỄN VIỄN THÀNH (TH1) (KH GỌI-THU TIỀN)","addr":"96 CHU VĂN AN","region":"BÌNH DƯƠNG","loai":""},{"name":"NGUYỄN VIỄN THÀNH (TH2) (KH GỌI-THU TIỀN)","addr":"331 GIA PHÚ","region":"BÌNH DƯƠNG","loai":""},{"name":"ĐIỆN THOẠI VUI (BÌNH DƯƠNG)","addr":"16B HỒ HẢO HỚN, Q1","region":"BÌNH DƯƠNG","loai":""},{"name":"DƯƠNG MINH VÂN (KH GỌI - CÓ THU TIỀN","addr":"109/15 LÊ QUỐC HƯNG, P.2","region":"BÌNH DƯƠNG","loai":""},{"name":"BÁC LIÊM (KH GỌI - CÓ THU TIỀN","addr":"SỐ 1, ĐS 21, KP 6, PHƯỚC LONG B","region":"BÌNH DƯƠNG","loai":""},{"name":"MAI XUÂN HÒA(XE MÁY-KH GỌI -BÁO SẾP)","addr":"416/15 DƯƠNG QUẢNG HÀM","region":"BÌNH DƯƠNG","loai":""},{"name":"MAI XUÂN HÒA (KH GỌI - BÁO SẾP)","addr":"416/15 DƯƠNG QUẢNG HÀM","region":"BÌNH DƯƠNG","loai":""},{"name":"NGUYỄN MAI","addr":"65 Phạm Huy Thông","region":"BÌNH DƯƠNG","loai":""},{"name":"MN TÂN PHÚ TRUNG 1","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"MN TRUNG LẬP HẠ CỦ CHI","addr":"HL2, ẤP XÓM MỚI, TRUNG LẬP HẠ, CỦ CHI","region":"BÌNH DƯƠNG","loai":""},{"name":"HUNGWAY (KH GỌI-BÁO SẾP)","addr":"KHU C-LÔ R29-33-35-37-39, TÂN THUẬN","region":"BÌNH DƯƠNG","loai":""},{"name":"MN TÂN AN HỘI 2","addr":"ĐƯỜNG BÀN TRE,MŨI LỚN 1, X.TÂN AN HỘI","region":"BÌNH DƯƠNG","loai":""},{"name":"MN NGUYỄN THỊ DẬU","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH TÚ -TRÀ SỮA POZAA TEA (KH GỌI-SẾP)","addr":"D66 ĐƯỜNG D5A, PHÚ MỸ","region":"BÌNH DƯƠNG","loai":""},{"name":"SUNRISE KARAOKE","addr":"09 HOA BẰNG,  TÂN SƠN NHÌ","region":"BÌNH DƯƠNG","loai":""},{"name":"MN SƯ ĐOÀN 9","addr":"328 NGUYỄN VĂN KHA, TÂN AN HỘI","region":"BÌNH DƯƠNG","loai":""},{"name":"KS MD STAR","addr":"76 LƯU CHÍ HIẾU, TÂY THẠNH","region":"BÌNH DƯƠNG","loai":""},{"name":"ĐỊA ỐC TÂN LẬP","addr":"A7/22 KP BÌNH THUẬN 2,THUẬN GIAO","region":"BÌNH DƯƠNG","loai":""},{"name":"CHỊ OANH - BD","addr":"115 YESSIN","region":"BÌNH DƯƠNG","loai":""},{"name":"TRƯỜNG TRỊNH HOÀI ĐỨC","addr":"236 THẠNH BÌNH,AN THẠNH","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH TRƯỜNG","addr":"KP. ĐỒNG AN 2, BÌNH HÒA","region":"BÌNH DƯƠNG","loai":""},{"name":"TIỂU HỌC CHÁNH NGHĨA","addr":"KHU 5, P.CHÁNH NGHĨA,","region":"BÌNH DƯƠNG","loai":""},{"name":"THỊNH GIA GROUP -CTY NGỌC ĐIỀN","addr":"510 ĐẠI LỘ BÌNH DƯƠNG, HIỆP THÀNH","region":"BÌNH DƯƠNG","loai":""},{"name":"THÁI XUÂN KIÊN","addr":"ĐƯỜNG VÕ THỊ SÁU, TT.LONG THÀNH","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH PHƯỚC","addr":"CHƠ MỚI LONG THÀNH","region":"BÌNH DƯƠNG","loai":""},{"name":"K/S MINA HOTEL","addr":"NGAY TRẠM THU PHÍ SỐ 1, QL51","region":"BÌNH DƯƠNG","loai":""},{"name":"TRƯƠNG VĂN ĐỨC","addr":"224 LÊ VĂN PHẨM, P.5, TIỀN GIANG","region":"BÌNH DƯƠNG","loai":""},{"name":"CT PHƯỚC THÀNH IV","addr":"18 NGUYÊN HUỆ","region":"BÌNH DƯƠNG","loai":""},{"name":"KHÁCH SẠN BÌNH LUẬN","addr":"TỔ 9, ẤP 3, MINH HƯNG","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH VĂN","addr":"53/1/18 TRẦN KHÁNH DƯ , QUẬN 1","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH THANH-CHỊ VÂN","addr":"34 NGUYỄN VĂN CỪ, QUẬN 1","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH QUANG","addr":"KHU DÂN CƯ GIA HÒA, QUẬN 9","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH HÙNG","addr":"126 HUY CẬN - KDC GIA HÒA, PHƯỚC LONG B, QUẬN 9","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH HÙNG (BÌNH DƯƠNG)","addr":"10 DIỆP MINH TUYỀN, KDC GIA HÒA, QUẬN 9","region":"BÌNH DƯƠNG","loai":""},{"name":"CHỊ TRANG - ANH AN","addr":"05 ĐƯỜNG 22, LITTLE VILLAGE, HIỆP BÌNH CHÁNH, THỦ ĐỨC","region":"BÌNH DƯƠNG","loai":""},{"name":"THANG OCB","addr":"41 HOÀNG DIỆU, QUẬN 4","region":"BÌNH DƯƠNG","loai":""},{"name":"VPCC ĐẶNG VĂN KHANH","addr":"351/99 LÊ ĐẠI HÀNH, PHƯỜNG 13, QUẬN 11","region":"BÌNH DƯƠNG","loai":""},{"name":"07 CỘNG HÒA","addr":"07 CỘNG HÒA, P13, Q. TÂN BÌNH","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH THIÊN","addr":"18 THÍCH QUÃNG ĐỨC, P5, PHÚ NHUẬN","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH MĂNG","addr":"151/99 LIÊN KHU 4-5, P. BÌNH HƯNG HÒA B, BÌNH TÂN","region":"BÌNH DƯƠNG","loai":""},{"name":"CÔ HƯƠNG TIÊN","addr":"32 CAO VĂN NGỌC, TÂN PHÚ.","region":"BÌNH DƯƠNG","loai":""},{"name":"QUÁN CAFÉ 2S","addr":"285 DƯƠNG QUẢNG HÀM, GÒ VẤP","region":"BÌNH DƯƠNG","loai":""},{"name":"VIỆN CƠ GIỚI","addr":"14 PHAN VĂN TRỊ","region":"BÌNH DƯƠNG","loai":""},{"name":"KHÁCH SẠN THÀNH VINH","addr":"1/9 ĐINH CHƯƠNG DƯƠNG, KHU PHỐ 1, CỦ CHI","region":"BÌNH DƯƠNG","loai":""},{"name":"BỆNH VIỆN CỦ CHI","addr":"1307 TỈNH LỘ 7, CHỢ CŨ 2, AN NHƠN TÂY, CỦ CHI","region":"BÌNH DƯƠNG","loai":""},{"name":"CHÚ 5 TỚI","addr":"CỦ CHI","region":"BÌNH DƯƠNG","loai":""},{"name":"CT THÁI BÌNH DƯƠNG","addr":"47 TRẦN CAO VÂN, Q3","region":"BÌNH DƯƠNG","loai":""},{"name":"CT THÁI BÌNH DƯƠNG (BÌNH DƯƠNG)","addr":"96 NAM KỲ KHỞI NGHĨA","region":"BÌNH DƯƠNG","loai":""},{"name":"DƯƠNG MINH VÂN","addr":"109/15 LÊ QUỐC HƯNG, P.2","region":"BÌNH DƯƠNG","loai":""},{"name":"ĐẶNG VĂN CHƯƠNG","addr":"D7/23C TÂN TÚC","region":"BÌNH DƯƠNG","loai":""},{"name":"ĐOÀN VĂN NGUYÊN","addr":"388/8 NƠ TRANG LONG, P. 13","region":"BÌNH DƯƠNG","loai":""},{"name":"BÙI ĐỨC TÂM","addr":"76 ĐƯỜNG SỐ D1, KDC HIM LAM","region":"BÌNH DƯƠNG","loai":""},{"name":"NGUYỄN THỊ TUYẾT NGỌC","addr":"92/37/HẬU GIANG, P.6","region":"BÌNH DƯƠNG","loai":""},{"name":"ĐẶNG TRUNG TÍN","addr":"99 HÒA HƯNG. P.12","region":"BÌNH DƯƠNG","loai":""},{"name":"ĐẶNG TRUNG TÍN (BÌNH DƯƠNG)","addr":"261/37/21D CHU VĂN AN,P.12","region":"BÌNH DƯƠNG","loai":""},{"name":"BÁC HOÀNG","addr":"NGUYỄN DUY TRINH, P. PHÚ HÒA","region":"BÌNH DƯƠNG","loai":""},{"name":"HỒNG VÂN","addr":"173B ĐƯỜNG 20, DƯƠNG QUÃNG HÀM","region":"BÌNH DƯƠNG","loai":""},{"name":"CHÚ 6 THÀNH","addr":"122B PHAN VĂN KHỎE (THANG TỜI)","region":"BÌNH DƯƠNG","loai":""},{"name":"THANG XE MÁY - ANH BÌNH","addr":"ĐƯỜNG 159/1/6 BẠCH ĐẰNG","region":"BÌNH DƯƠNG","loai":""},{"name":"CTY NEWHANAM","addr":"KCN CAO (THANG MÁY KÉO-THAG NÂG)","region":"BÌNH DƯƠNG","loai":""},{"name":"MN TÂN THẠNH ĐÔNG","addr":"ẤP 8 XÃ TÂN THẠNH ĐÔNG, CỦ CHI","region":"BÌNH DƯƠNG","loai":""},{"name":"CHUNG CƯ SƠN KỲ","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"PHẠM VĂN CỘI 1","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"Sky Hotel","addr":"2A ĐƯỜNG SỐ 4, TÂN QUY, Q7","region":"BÌNH DƯƠNG","loai":""},{"name":"KHÁCH SẠN MINH CHÂU","addr":"HÒA HƯNG, Q.10, TP.HCM.","region":"BÌNH DƯƠNG","loai":""},{"name":"CAFÉ MỘC","addr":"114/3 DƯƠNG QUẢNG HÀM, PHƯỜNG 5, GÒ VẤP","region":"BÌNH DƯƠNG","loai":""},{"name":"KS DIAMOND -BD","addr":"153 HOÀNG VĂN THỤ","region":"BÌNH DƯƠNG","loai":""},{"name":"CLUP DIAMOND VSIP1 (KH GỌI-BÁO SẾP)","addr":"KARAOKE VSIP1","region":"BÌNH DƯƠNG","loai":""},{"name":"TIỂU HỌC AN LẬP","addr":"AN THẠNH","region":"BÌNH DƯƠNG","loai":""},{"name":"TIỂU HOC NGUYỄN TRÃI","addr":"59 VĂN CÔNG KHAI, P.PHÚ CƯỜNG","region":"BÌNH DƯƠNG","loai":""},{"name":"CT OLMIX ASIALAND VN","addr":"24 ĐƯỜNG 26 KCN SÓNG THẦN 2","region":"BÌNH DƯƠNG","loai":""},{"name":"CTY VIỆT PHÁP","addr":"QUẬN 12","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH GIANG - CHƯ SÊ","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"ANH KHIÊM - CHƯ SÊ","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"OCB LŨY BÁN BÍCH","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"NHA KHOA THANH TÚ","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"IN HỒNG PHÚC","addr":"Đường 14 Lê Văn Qưới","region":"BÌNH DƯƠNG","loai":""},{"name":"THCS BÌNH CHUẨN","addr":"","region":"BÌNH DƯƠNG","loai":""},{"name":"CHÚ TOẢN","addr":"112 Huy Cận, P.Phước Long B, Thủ Đức","region":"BÌNH DƯƠNG","loai":""},{"name":"CHỊ HẢI","addr":"LONG THÀNH","region":"BÌNH DƯƠNG","loai":""}];
 const LOGO = 'data:image/jpeg;base64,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';
 /* ================= CẤU HÌNH ================= */
-const DEFAULT_API_URL = '';   // có thể dán link …/exec vào đây, hoặc nhập trong ⚙ Cài đặt
+const DEFAULT_API_URL = '';   // để trống – nhập link …/exec trong ⚙ Cài đặt (không dán vào code vì GitHub công khai)
 
 const COMPANY = {
-  name:'CÔNG TY CỔ PHẦN THANG MÁY HIỆP ĐỨC',
-  addr:'32/10 Nguyễn Huy Lượng, P. Bình Thạnh, TP.HCM.',
-  phone:'(028) 35 10 76 94',
-  factory:'151/69 Liên khu 4-5, P. Bình Tân, TP HCM.',
-  mst:'0311 980 256', web:'thangmayhiepduc.com'
+  name:'CÔNG TY CỔ PHẦN THANG MÁY HIỆP ĐỨC', addr:'32/10 Nguyễn Huy Lượng, P. Bình Thạnh, TP.HCM.',
+  phone:'(028) 35 10 76 94', factory:'151/69 Liên khu 4-5, P. Bình Tân, TP HCM.', mst:'0311 980 256', web:'thangmayhiepduc.com'
 };
-// Luồng chính – mỗi bước tự ghi ngày vào cột riêng
 const STATUSES = [
   {k:'Tiếp nhận',     d:'d_nhan',      c:'gray',   s:'Tiếp nhận'},
   {k:'Đã báo giá',    d:'d_baogia',    c:'violet', s:'Báo giá'},
@@ -277,167 +299,171 @@ const SIDE = [
   {k:'Khách từ chối', d:'d_tuchoi', c:'red',  s:'Từ chối'},
   {k:'Chuyển HĐTC',   d:'d_hdtc',   c:'gray', s:'HĐTC'}
 ];
-const TYPES = ['Sửa chữa','Bảo trì','Kiểm định','Thang mới'];
+// Loại BG: màu riêng (vạch màu bên trái + chữ màu)
+const TYPES = [
+  {k:'Sửa chữa',  c:'#e0680b'},
+  {k:'Bảo trì',   c:'#12925a'},
+  {k:'Kiểm định', c:'#7a4bd6'},
+  {k:'Thang mới', c:'#1c69d4'}
+];
+const tColor = t => (TYPES.find(x=>x.k===t)||{c:'#8590a2'}).c;
 const INTRO = {
   'Sửa chữa':'Cung cấp dịch vụ sửa chữa thang máy, cụ thể như sau:',
   'Bảo trì':'Cung cấp dịch vụ bảo trì thang máy, cụ thể như sau:',
   'Kiểm định':'Cung cấp dịch vụ kiểm định an toàn thang máy, cụ thể như sau:',
   'Thang mới':'Cung cấp và lắp đặt thang máy, cụ thể như sau:'
 };
+const COST_KINDS = [ {k:'Vận chuyển',i:'🚚'}, {k:'Sửa ngoài',i:'🔧'}, {k:'Mua vật tư',i:'📦'}, {k:'Khác',i:'💵'} ];
+const cIcon = k => (COST_KINDS.find(x=>x.k===k)||{i:'💵'}).i;
+const COMPANY_PAYER = 'TK Công ty';      // người chi khác tên này = nhân viên ứng tiền, cần hoàn ứng
 const METHODS = ['CK','TM'];
 const SEND_WAYS = ['Trực tiếp từ NCC','Theo xe công ty','Nhân viên mang theo','Gửi xe khách / chành'];
 const DEF_TERMS = 'Việc thanh toán được thực hiện 01 lần bằng **chuyển khoản hoặc tiền mặt** ngay sau khi ký hoàn tất công việc.\nBảo hành 12 tháng đối với vật tư thay thế kể từ ngày bàn giao.';
+// Ngưỡng nhắc việc (ngày)
+const TODO_RULES = { 'Tiếp nhận':2, 'Đã báo giá':7, 'Khách đồng ý':5, 'Đã gửi vật tư':7, 'Đã thi công':3 };
+const TODO_TEXT = { 'Tiếp nhận':'chưa báo giá', 'Đã báo giá':'khách chưa trả lời', 'Khách đồng ý':'chưa gửi vật tư',
+  'Đã gửi vật tư':'chưa thi công', 'Đã thi công':'chưa nghiệm thu' };
 
 /* ================= TIỆN ÍCH ================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// **đậm**, *nghiêng*, xuống dòng
+const md = s => esc(s).replace(/\*\*([\s\S]+?)\*\*/g,'<b>$1</b>').replace(/\*([^*\n][\s\S]*?)\*/g,'<i>$1</i>').replace(/\n/g,'<br>');
+const plain = s => String(s||'').replace(/\*/g,'').replace(/\s+/g,' ').trim();
 const money = n => (Number(n)||0).toLocaleString('vi-VN');
 const pad2 = n => String(n).padStart(2,'0');
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
-const fmtD = s => { if(!s) return ''; const [y,m,d] = String(s).slice(0,10).split('-'); return d ? `${d}/${m}/${y}` : s; };
+const hhmm = () => new Date().toTimeString().slice(0,5);
+const nowStr = () => today()+' '+hhmm();
+const fmtD = s => { if(!s) return ''; const [y,m,d]=String(s).slice(0,10).split('-'); return d?`${d}/${m}/${y}`:s; };
 const dnum = s => { const [y,m,d]=String(s).slice(0,10).split('-').map(Number); return Date.UTC(y,m-1,d)/86400000; };
 const daysBetween = (a,b) => Math.round(dnum(b)-dnum(a));
-const addDays = (s,n) => { const [y,m,d]=String(s).split('-').map(Number); const t=new Date(Date.UTC(y,m-1,d+Number(n))); return t.toISOString().slice(0,10); };
-const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ').trim();
+const addDays = (s,n) => { const [y,m,d]=String(s).split('-').map(Number); return new Date(Date.UTC(y,m-1,d+Number(n))).toISOString().slice(0,10); };
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/\*/g,'').replace(/\s+/g,' ').trim();
 const ALL_ST = [...STATUSES, ...SIDE];
-const stOf = k => ALL_ST.find(s => s.k === k) || {k, c:'gray', d:null, s:k};
+const stOf = k => ALL_ST.find(s=>s.k===k) || {k,c:'gray',d:null,s:k};
 const parseNum = v => Number(String(v).replace(/[^\d-]/g,'')) || 0;
 const qtyNum = v => Number(String(v).replace(',','.')) || 0;
+const dl = (id,arr) => `<datalist id="${id}">${arr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
 
-function store(k, v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
 const cfg = {
-  api: store('hd_api') ?? DEFAULT_API_URL,
-  pin: store('hd_pin') ?? '',
-  hanTT: Number(store('hd_hantt') ?? 7),
-  hieuLuc: Number(store('hd_hieuluc') ?? 9),
-  startNo: Number(store('hd_startno') ?? 155),
-  signName: store('hd_signname') ?? 'NGUYỄN ĐĂNG DU',
-  signPhone: store('hd_signphone') ?? '0935888979',
+  api: store('hd_api') ?? DEFAULT_API_URL, pin: store('hd_pin') ?? '',
+  hanTT: Number(store('hd_hantt') ?? 7), hieuLuc: Number(store('hd_hieuluc') ?? 9), startNo: Number(store('hd_startno') ?? 155),
+  signName: store('hd_signname') ?? 'NGUYỄN ĐĂNG DU', signPhone: store('hd_signphone') ?? '0935888979',
   staff: (store('hd_staff') ?? 'Duy Nhất, Phúc Thắng, Mỹ Hòa, Đăng Du, TK Công ty').split(',').map(s=>s.trim()).filter(Boolean),
   terms: store('hd_terms') ?? DEF_TERMS
 };
 
-let DB = { hs: [], ct: [] };
-let UI = { tab:'hs', filter:'all', type:'all', q:'', openId:null, statFilter:null, ctq:'' };
+let DB = { hs:[], ct:[] };
+let UI = { tab:'hs', filter:'all', type:'all', q:'', openId:null, statFilter:null, ctq:'', cpMonth:today().slice(0,7), draft:null };
 
-function toast(msg, err){ const t=$('#toast'); t.textContent=msg; t.className='toast on'+(err?' err':''); clearTimeout(t._t); t._t=setTimeout(()=>t.className='toast',2800); }
-function busy(on){ $('#loading').classList.toggle('on', !!on); }
-function setSync(state, txt){ $('#syncDot').className='dot '+state; $('#syncTxt').textContent=txt; }
-const nowStr = () => today()+' '+new Date().toTimeString().slice(0,5);
+function toast(msg,err){ const t=$('#toast'); t.textContent=msg; t.className='toast on'+(err?' err':''); clearTimeout(t._t); t._t=setTimeout(()=>t.className='toast',2800); }
+function busy(on){ $('#loading').classList.toggle('on',!!on); }
+function setSync(state,txt){ $('#syncDot').className='dot '+(state==='busy'?'':state); $('#sync').classList.toggle('busy',state==='busy'); $('#syncTxt').textContent=txt; }
 
 /* ================= DỮ LIỆU ================= */
 function calc(h){
   const sub=(h.lines||[]).reduce((s,l)=>s+qtyNum(l.qty)*(Number(l.price)||0),0);
-  h.vat=Number(h.vat)||0;
-  h.subtotal=sub; h.vatAmt=Math.round(sub*h.vat/100); h.total=sub+h.vatAmt;
-  h.paid=(h.pays||[]).reduce((s,p)=>s+(Number(p.amount)||0),0);
-  h.debt=h.total-h.paid; return h;
+  h.vat=Number(h.vat)||0; h.subtotal=sub; h.vatAmt=Math.round(sub*h.vat/100); h.total=sub+h.vatAmt;
+  h.paid=(h.pays||[]).reduce((s,p)=>s+(Number(p.amount)||0),0); h.debt=h.total-h.paid;
+  h.cost=(h.costs||[]).reduce((s,c)=>s+(Number(c.amount)||0),0);
+  return h;
 }
+const live = () => DB.hs.filter(h=>!h.deleted);
 const isClosed = h => ['Hoàn tất','Khách từ chối','Chuyển HĐTC'].includes(h.status);
 const owes = h => h.debt>0 && !['Khách từ chối','Chuyển HĐTC','Tiếp nhận','Đã báo giá'].includes(h.status);
-function curDate(h){ const s=stOf(h.status); return (s.d && h[s.d]) || h.created; }
-function waitDays(h){ const d=curDate(h); return d ? daysBetween(d, today()) : 0; }
-function isOverdue(h){ return owes(h) && h.due && h.due < today(); }
+const curDate = h => { const s=stOf(h.status); return (s.d&&h[s.d])||h.created; };
+const waitDays = h => { const d=curDate(h); return d?daysBetween(d,today()):0; };
+const isOverdue = h => owes(h) && h.due && h.due<today();
+const needRefund = c => c.payer && c.payer!==COMPANY_PAYER && !c.refunded;
 
-// ---- chế độ thử (chưa nối Google Sheet): lưu trên máy này ----
+// ---- chế độ thử ----
 function demoSeed(){
-  return {
-    ct: DEMO_CT.map(c=>({...c})),
-    hs:[{
-      id:'HS2612-001', created:'2026-12-04', type:'Sửa chữa', soBG:'', soHD:'',
-      ct:'CHÚ NHÂN', addr:'45D/11 ĐƯỜNG D5, BÌNH THẠNH', contact:'Chú Nhân', phone:'0903.822.975',
-      request:'UPS bị lỗi, hết bình (2 bình)', status:'Tiếp nhận', d_nhan:'2026-12-04', vat:8,
-      lines:[{item:'Bình acquy chuyên dụng cứu hộ thang máy (12V - 9Ah)', qty:2, price:395000},{item:'Chi phí sửa chữa UPS', qty:1, price:1000000}],
-      pays:[], history:[{time:'2026-12-04 08:00', hsId:'HS2612-001', from:'', to:'Tiếp nhận', date:'2026-12-04', note:'Tạo hồ sơ'}]
-    }]
-  };
+  return { ct:DEMO_CT.map(c=>({...c})), hs:[{
+    id:'HS2612-001', created:'2026-12-04', type:'Sửa chữa', soBG:'', soHD:'', ct:'CHÚ NHÂN', addr:'45D/11 ĐƯỜNG D5, BÌNH THẠNH',
+    contact:'Chú Nhân', phone:'0903.822.975', request:'UPS HƯ MAIN, 2 BÌNH ACQUY', status:'Tiếp nhận', d_nhan:'2026-12-04', vat:8,
+    lines:[{item:'Bình acquy chuyên dụng cứu hộ thang máy - **Long WP1236W (12V - 9Ah),** công nghệ Đài Loan sản xuất tại Việt Nam.',qty:2,price:395000},
+           {item:'Chi phí sửa chữa main UPS',qty:1,price:1000000}],
+    pays:[], costs:[], history:[{time:'2026-12-04 08:00',hsId:'HS2612-001',from:'',to:'Tiếp nhận',date:'2026-12-04',note:'Tạo hồ sơ'}] }] };
 }
-function demoLoad(){ try{ const s=store('hd_demo2'); return s?JSON.parse(s):demoSeed(); }catch(e){ return demoSeed(); } }
-function demoSave(){ store('hd_demo2', JSON.stringify(DB)); }
-function demoNextSoBG(){
+function demoLoad(){ try{ const s=store('hd_demo3'); return s?JSON.parse(s):demoSeed(); }catch(e){ return demoSeed(); } }
+function demoSave(){ store('hd_demo3',JSON.stringify(DB)); }
+function nextSoBG(){
   const y=String(new Date().getFullYear()); let max=0;
   DB.hs.forEach(h=>{ const m=String(h.soBG||'').match(/(\d+)\/(\d{4})\s*$/); if(m&&m[2]===y) max=Math.max(max,+m[1]); });
   return 'HDE/'+String(Math.max(max+1,cfg.startNo)).padStart(4,'0')+'/'+y;
 }
-function demoNewId(){
+function newId(){
   const pre='HS'+today().slice(2,4)+today().slice(5,7)+'-';
-  const max=DB.hs.filter(h=>h.id.startsWith(pre)).reduce((m,h)=>Math.max(m,parseInt(h.id.slice(pre.length))||0),0);
+  const max=DB.hs.filter(h=>String(h.id).startsWith(pre)).reduce((m,h)=>Math.max(m,parseInt(String(h.id).slice(pre.length))||0),0);
   return pre+String(max+1).padStart(3,'0');
 }
-function demoEnsureCT(h){
+function ensureCT(h){
   const c=DB.ct.find(x=>norm(x.name)===norm(h.ct));
-  if(!c) DB.ct.push({name:h.ct.trim(), addr:h.addr.trim(), contact:h.contact||'', phone:h.phone||'', region:''});
+  if(!c) DB.ct.push({name:h.ct.trim(),addr:h.addr.trim(),contact:h.contact||'',phone:h.phone||'',region:''});
   else if(!c.addr) c.addr=h.addr;
 }
 
-async function loadAll(){
-  if(!cfg.api){
-    DB=demoLoad(); DB.hs.forEach(calc);
-    setSync('demo','Chế độ thử – chưa nối Google Sheet'); render(); return;
-  }
-  if(!cfg.pin){ render(); askPin(); return; }
-  busy(true); setSync('','Đang tải…');
-  try{
-    const j=await post({action:'getAll'});
-    applyData(j); setSync('ok','Đã đồng bộ '+new Date().toTimeString().slice(0,5));
-  }catch(e){ setSync('err',e.pin?'Cần mã PIN':'Lỗi kết nối'); if(e.pin){ busy(false); render(); askPin(e.message); return; } toast('Không tải được dữ liệu: '+e.message, true); }
-  busy(false); render();
-}
-// Mọi lần đọc/ghi đều gửi kèm mã PIN (không để PIN trong code vì GitHub công khai)
+/* ---- tải & đồng bộ: giao diện đổi ngay, lưu lên Google Sheet chạy ngầm ---- */
 async function post(payload){
-  const r=await fetch(cfg.api,{method:'POST', body:JSON.stringify({...payload, pin:cfg.pin, startNo:cfg.startNo})});
+  const r=await fetch(cfg.api,{method:'POST',body:JSON.stringify({...payload,pin:cfg.pin,startNo:cfg.startNo})});
   const j=await r.json();
   if(!j.ok){ const e=new Error(j.error||'Lỗi máy chủ'); e.pin=!!j.pinError; throw e; }
   return j;
 }
-function askPin(msg){
-  openModal('Nhập mã PIN',`${msg?`<div class="warn">${esc(msg)}</div>`:''}
-    <div class="fld"><label>Mã PIN của app</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••••"
-      onkeydown="if(event.key==='Enter')$('#mOk').click()"><div class="hint">Chỉ cần nhập 1 lần trên mỗi máy / điện thoại.</div></div>`,
-  ()=>{ const v=$('#pinIn').value.trim(); if(!v) return toast('Nhập mã PIN',true); cfg.pin=v; store('hd_pin',v); closeModal(); loadAll(); },'Mở app');
-  setTimeout(()=>$('#pinIn')?.focus(),80);
-}
 function applyData(j){
   DB.ct=j.ct||[];
-  DB.hs=(j.hs||[]).map(h=>calc({...h, soBG:String(h.soBG||''), phone:String(h.phone||'')}));
+  DB.hs=(j.hs||[]).map(h=>calc({...h,soBG:String(h.soBG||''),phone:String(h.phone||''),
+    costs:(h.costs||[]).map(c=>({...c,refunded:!!c.refunded}))}));
 }
-async function save(action, payload, demoFn){
-  if(!cfg.api){ const r=demoFn(); DB.hs.forEach(calc); demoSave(); render(); return r; }
-  busy(true);
-  try{
-    const j=await post({action, ...payload});
-    applyData(j); setSync('ok','Đã đồng bộ '+new Date().toTimeString().slice(0,5));
-    busy(false); render(); return j;
-  }catch(e){ busy(false); if(e.pin){ askPin(e.message); } else toast('Lưu thất bại: '+e.message, true); throw e; }
+async function loadAll(){
+  if(!cfg.api){ DB=demoLoad(); DB.hs.forEach(h=>{h.costs=h.costs||[];calc(h);}); setSync('demo','Chế độ thử – chưa nối Google Sheet'); render(); return; }
+  if(!cfg.pin){ render(); askPin(); return; }
+  busy(true); setSync('busy','Đang tải…');
+  try{ applyData(await post({action:'getAll'})); setSync('ok','Đã đồng bộ '+hhmm()); }
+  catch(e){ setSync('err',e.pin?'Cần mã PIN':'Lỗi kết nối'); busy(false); render(); if(e.pin) askPin(e.message); else toast('Không tải được dữ liệu: '+e.message,true); return; }
+  busy(false); render();
 }
+let Q=Promise.resolve(), pending=0;
+function sync(action,payload,onId){
+  if(!cfg.api){ demoSave(); return; }
+  pending++; setSync('busy','Đang lưu… '+(pending>1?'('+pending+')':''));
+  Q=Q.then(()=>post({action,...payload})).then(j=>{
+    pending--;
+    if(onId && j.id) onId(j.id);
+    if(!pending){ applyData(j); setSync('ok','Đã lưu '+hhmm()); render(true); }
+  }).catch(e=>{
+    pending--; setSync('err','Lưu lỗi');
+    if(e.pin) askPin(e.message); else { toast('Lưu thất bại: '+e.message+' – đã tải lại dữ liệu',true); loadAll(); }
+  });
+}
+window.addEventListener('beforeunload',e=>{ if(pending){ e.preventDefault(); e.returnValue=''; } });
 
 /* ================= RENDER ================= */
-function setTab(t){ UI.tab=t; document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t)); $('#fab').style.display=t==='hs'?'':'none'; render(); }
-function render(){
+function setTab(t){ UI.tab=t; document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t)); $('#fab').style.display=t==='hs'?'':'none'; $('#view').innerHTML=''; render(); }
+// bg=true: dữ liệu về từ máy chủ – không phá ô đang gõ
+function render(bg){
   renderStats();
-  if(UI.tab==='hs') renderHs(); else if(UI.tab==='no') renderNo(); else renderCt();
-  if(UI.openId) renderDrawer();
+  if(UI.tab==='hs') renderHs(); else if(UI.tab==='no') renderNo(); else if(UI.tab==='cp') renderCp(); else renderCt(bg);
+  if(UI.openId && !(bg && UI.draft)) renderDrawer();
 }
 function renderStats(){
-  const hs=DB.hs, S=UI.statFilter;
-  const n={
-    quote: hs.filter(h=>h.status==='Đã báo giá').length,
-    doing: hs.filter(h=>['Khách đồng ý','Đã gửi vật tư','Đã thi công'].includes(h.status)).length,
-    money: hs.filter(h=>h.status==='Đã nghiệm thu' && h.debt>0).length,
-    over:  hs.filter(isOverdue).length
-  };
+  const hs=live(), S=UI.statFilter;
+  const n={ quote:hs.filter(h=>h.status==='Đã báo giá').length, doing:hs.filter(h=>['Khách đồng ý','Đã gửi vật tư','Đã thi công'].includes(h.status)).length,
+    money:hs.filter(h=>h.status==='Đã nghiệm thu'&&h.debt>0).length, over:hs.filter(isOverdue).length };
   const debt=hs.filter(owes).reduce((s,h)=>s+h.debt,0);
   const b=(k,l,v,st='')=>`<button class="stat ${S===k?'on':''}" onclick="statClick('${k}')"><div class="l">${l}</div><div class="v" style="${st}">${v}</div></button>`;
-  $('#stats').innerHTML = b('quote','Đã báo giá – chờ khách',n.quote) + b('doing','Khách đồng ý – đang làm',n.doing)
-    + b('money','Nghiệm thu – chờ thu tiền',n.money) + b('over','Quá hạn thanh toán',n.over,n.over?'color:var(--red)':'')
-    + `<button class="stat debt" onclick="setTab('no')"><div class="l">Tổng còn nợ (đ)</div><div class="v">${money(debt)}</div></button>`;
+  $('#stats').innerHTML=b('quote','Đã báo giá – chờ khách',n.quote)+b('doing','Khách đồng ý – đang làm',n.doing)
+    +b('money','Nghiệm thu – chờ thu tiền',n.money)+b('over','Quá hạn thanh toán',n.over,n.over?'color:var(--red)':'')
+    +`<button class="stat debt" onclick="setTab('no')"><div class="l">Tổng còn nợ (đ)</div><div class="v">${money(debt)}</div></button>`;
 }
 function statClick(k){ UI.statFilter=UI.statFilter===k?null:k; UI.filter='all'; if(UI.tab!=='hs') setTab('hs'); else render(); }
 
 function filteredHs(){
-  const q=norm(UI.q); let L=DB.hs.slice();
-  const F={quote:h=>h.status==='Đã báo giá', doing:h=>['Khách đồng ý','Đã gửi vật tư','Đã thi công'].includes(h.status),
-    money:h=>h.status==='Đã nghiệm thu'&&h.debt>0, over:isOverdue};
+  const q=norm(UI.q); let L=live();
+  const F={quote:h=>h.status==='Đã báo giá',doing:h=>['Khách đồng ý','Đã gửi vật tư','Đã thi công'].includes(h.status),
+    money:h=>h.status==='Đã nghiệm thu'&&h.debt>0,over:isOverdue};
   if(UI.statFilter) L=L.filter(F[UI.statFilter]);
   if(UI.filter!=='all') L=L.filter(h=>h.status===UI.filter);
   if(UI.type!=='all') L=L.filter(h=>h.type===UI.type);
@@ -447,85 +473,152 @@ function filteredHs(){
 function waitLabel(h){
   if(isClosed(h)) return h.status==='Khách từ chối'&&h.reason?`<div class="wait">${esc(h.reason)}</div>`:'';
   if(isOverdue(h)) return `<div class="wait late">Quá hạn TT ${daysBetween(h.due,today())} ngày</div>`;
-  const w=waitDays(h); const late=(h.status==='Đã báo giá'&&w>7)||(h.status==='Đã nghiệm thu'&&w>cfg.hanTT)||(h.status==='Tiếp nhận'&&w>3);
+  const w=waitDays(h), lim=TODO_RULES[h.status]; const late=(lim&&w>lim)||(h.status==='Đã nghiệm thu'&&w>cfg.hanTT);
   return `<div class="wait ${late?'late':''}">${w<=0?'Hôm nay':w+' ngày ở bước này'}</div>`;
 }
-const debtCell = h => !h.total ? '<span class="sub">chưa báo giá</span>'
-  : ['Khách từ chối','Chuyển HĐTC'].includes(h.status) ? '<span class="sub">—</span>'
-  : h.debt>0 ? `<span class="debtv">${money(h.debt)}</span>` : '<span class="zero">Đã thu đủ</span>';
+const debtCell = h => !h.total?'<span class="sub">chưa báo giá</span>'
+  : ['Khách từ chối','Chuyển HĐTC'].includes(h.status)?'<span class="sub">—</span>'
+  : ['Tiếp nhận','Đã báo giá'].includes(h.status)?'<span class="sub">chờ khách đồng ý</span>'
+  : h.debt>0?`<span class="debtv">${money(h.debt)}</span>`:'<span class="zero">Đã thu đủ</span>';
+const tyLabel = t => `<span class="ty" style="color:${tColor(t)}">${esc(t||'')}</span>`;
+
+// Việc cần xử lý: hồ sơ treo quá lâu ở 1 bước, quá hạn thanh toán, tạm ứng chưa hoàn
+function todoList(){
+  const out=[];
+  live().forEach(h=>{
+    if(isOverdue(h)) out.push({h,w:1000+daysBetween(h.due,today()),txt:`Quá hạn thanh toán ${daysBetween(h.due,today())} ngày · nợ ${money(h.debt)}`,red:1});
+    else if(h.status==='Đã nghiệm thu'&&h.debt>0&&!h.due) out.push({h,w:waitDays(h),txt:`Nghiệm thu ${waitDays(h)} ngày, chưa thu tiền`});
+    else { const lim=TODO_RULES[h.status], w=waitDays(h); if(lim&&w>lim) out.push({h,w,txt:`${w} ngày ${TODO_TEXT[h.status]}`}); }
+  });
+  return out.sort((a,b)=>b.w-a.w);
+}
+function todoHtml(){
+  const L=todoList(), adv=live().flatMap(h=>(h.costs||[]).filter(needRefund));
+  if(!L.length&&!adv.length) return '';
+  const advSum=adv.reduce((s,c)=>s+(Number(c.amount)||0),0);
+  const open=store('hd_todo_open')!=='0';
+  return `<details class="todo" ${open?'open':''} ontoggle="store('hd_todo_open',this.open?'1':'0')"><summary>⚑ Cần xử lý <span class="n">${L.length+(adv.length?1:0)}</span><span class="sp"></span><span class="mini">bấm để ${open?'thu gọn':'mở'}</span></summary>
+    ${L.slice(0,8).map(x=>`<div class="it" onclick="openDrawer('${x.h.id}')"><div><b>${esc(x.h.ct)}</b> <span class="mini">· ${esc(plain(x.h.request)).slice(0,50)}</span><div class="why ${x.red?'red':''}">${esc(x.txt)}</div></div><span class="pill c-${stOf(x.h.status).c}">${esc(stOf(x.h.status).s)}</span></div>`).join('')}
+    ${L.length>8?`<div class="it mini">… và ${L.length-8} hồ sơ khác</div>`:''}
+    ${adv.length?`<div class="it" onclick="setTab('cp')"><div><b>Tạm ứng chưa hoàn</b><div class="why">${adv.length} khoản · ${money(advSum)} đ nhân viên đã chi trước</div></div><span class="mini">Chi phí →</span></div>`:''}
+  </details>`;
+}
 
 function renderHs(){
-  const all=DB.hs, counts={}; all.forEach(h=>counts[h.status]=(counts[h.status]||0)+1);
-  const L=filteredHs();
-  const chips=['all',...ALL_ST.map(s=>s.k)].filter(k=>k==='all'||counts[k]||k===UI.filter)
-    .map(k=>`<button class="chip ${UI.filter===k?'on':''}" onclick="UI.filter='${k}';render()">${k==='all'?'Tất cả':esc(k)}<i>${k==='all'?all.length:counts[k]||0}</i></button>`).join('');
-  $('#view').innerHTML=`
-    <div class="bar">
-      <div class="search">🔍<input id="q" placeholder="Tìm khách hàng, địa chỉ, nội dung, số BG…" value="${esc(UI.q)}" oninput="UI.q=this.value;refreshList()"></div>
-      <select class="btn" onchange="UI.type=this.value;refreshList()"><option value="all">Mọi loại BG</option>${TYPES.map(t=>`<option ${UI.type===t?'selected':''}>${t}</option>`).join('')}</select>
-      <button class="btn" onclick="exportCsv()">⬇ Xuất Excel</button>
-      <button class="btn pri desk" onclick="openHsForm()">+ Tiếp nhận mới</button>
-    </div>
-    <div class="chips">${chips}</div>
-    <div id="hsList">${listHtml(L)}</div>`;
+  if(!$('#q')){
+    $('#view').innerHTML=`
+      <div id="todoBox"></div>
+      <div class="bar">
+        <div class="search">🔍<input id="q" placeholder="Tìm khách hàng, địa chỉ, nội dung, số BG…" value="${esc(UI.q)}" oninput="UI.q=this.value;renderHs()"></div>
+        <button class="btn" onclick="exportCsv()">⬇ Xuất Excel</button>
+        <button class="btn pri desk" onclick="openHsForm()">+ Tiếp nhận mới</button>
+      </div>
+      <div class="chips" id="tyChips"></div><div class="chips" id="stChips"></div>
+      <div id="hsList"></div>
+      <div style="text-align:center;margin-top:10px"><button class="linkbtn" id="trashBtn" onclick="openTrash()"></button></div>`;
+  }
+  const noFilter=!UI.q&&UI.filter==='all'&&UI.type==='all'&&!UI.statFilter;
+  $('#todoBox').innerHTML=noFilter?todoHtml():'';
+  const all=live(), counts={}, tc={}; all.forEach(h=>{counts[h.status]=(counts[h.status]||0)+1; tc[h.type]=(tc[h.type]||0)+1;});
+  $('#tyChips').innerHTML=`<button class="chip ${UI.type==='all'?'on':''}" onclick="UI.type='all';renderHs()">Mọi loại BG</button>`
+    +TYPES.map(t=>`<button class="chip ${UI.type===t.k?'on':''}" onclick="UI.type=UI.type==='${t.k}'?'all':'${t.k}';renderHs()"><span class="cd" style="background:${t.c}"></span>${t.k}<i>${tc[t.k]||0}</i></button>`).join('');
+  $('#stChips').innerHTML=['all',...ALL_ST.map(s=>s.k)].filter(k=>k==='all'||counts[k]||k===UI.filter)
+    .map(k=>`<button class="chip ${UI.filter===k?'on':''}" onclick="UI.filter='${k}';renderHs()">${k==='all'?'Mọi trạng thái':esc(k)}<i>${k==='all'?all.length:counts[k]||0}</i></button>`).join('');
+  $('#hsList').innerHTML=listHtml(filteredHs());
+  const tr=DB.hs.filter(h=>h.deleted).length; $('#trashBtn').textContent='🗑 Thùng rác'+(tr?` (${tr})`:'');
 }
-function refreshList(){ $('#hsList').innerHTML=listHtml(filteredHs()); }
+function costLine(h){
+  const by={}; (h.costs||[]).forEach(c=>by[c.kind]=(by[c.kind]||0)+(Number(c.amount)||0));
+  return Object.keys(by).map(k=>`${cIcon(k)} ${money(by[k])}`).join(' · ');
+}
 function listHtml(L){
   if(!L.length) return `<div class="panel empty">Chưa có hồ sơ nào${UI.q||UI.filter!=='all'||UI.statFilter||UI.type!=='all'?' khớp bộ lọc':''}.</div>`;
-  const rows=L.map(h=>{const s=stOf(h.status); return `<tr class="row" onclick="openDrawer('${h.id}')">
+  const rows=L.map(h=>{const s=stOf(h.status), cl=costLine(h); return `<tr class="row" style="--tc:${tColor(h.type)}" onclick="openDrawer('${h.id}')">
     <td><b>${fmtD(h.d_nhan||h.created)}</b><div class="sub">${esc(h.soBG||h.id)}</div></td>
     <td><div class="ct">${esc(h.ct)}</div><div class="sub">${esc(h.addr)}</div></td>
-    <td>${esc(h.request)}<div class="sub">${esc(h.type||'')}</div></td>
+    <td>${esc(plain(h.request))}<div>${tyLabel(h.type)}${cl?` <span class="mini">· ${cl}</span>`:''}</div></td>
     <td><span class="pill c-${s.c}">${esc(h.status)}</span>${waitLabel(h)}</td>
     <td class="num">${h.total?money(h.total):''}</td><td class="num">${debtCell(h)}</td></tr>`;}).join('');
-  const cards=L.map(h=>{const s=stOf(h.status); return `<div class="card" onclick="openDrawer('${h.id}')">
+  const cards=L.map(h=>{const s=stOf(h.status); return `<div class="card" style="--tc:${tColor(h.type)}" onclick="openDrawer('${h.id}')">
     <div class="h"><div><div class="ct">${esc(h.ct)}</div><div class="sub">${esc(h.addr)}</div></div><span class="pill c-${s.c}">${esc(s.s)}</span></div>
-    <div style="margin-top:6px">${esc(h.request)} <span class="tag">${esc(h.type||'')}</span></div>${waitLabel(h)}
+    <div style="margin-top:6px">${esc(plain(h.request))}</div><div>${tyLabel(h.type)}</div>${waitLabel(h)}
     <div class="f"><span class="sub">${fmtD(h.d_nhan||h.created)}${h.soBG?' · '+esc(h.soBG):''}</span><span>${debtCell(h)}</span></div></div>`;}).join('');
   return `<div class="panel tbl"><table><thead><tr><th>Tiếp nhận / Số BG</th><th>Khách hàng / Công trình</th><th>Nội dung</th><th>Trạng thái</th><th class="num">Giá trị BG (đ)</th><th class="num">Còn nợ (đ)</th></tr></thead><tbody>${rows}</tbody></table></div><div class="cards">${cards}</div>`;
 }
 
 function renderNo(){
-  const L=DB.hs.filter(owes).sort((a,b)=>(isOverdue(b)-isOverdue(a))||String(a.due||'9').localeCompare(String(b.due||'9')));
-  const total=L.reduce((s,h)=>s+h.debt,0);
-  const sum=k=>DB.hs.filter(h=>h.status===k).reduce((s,h)=>s+h.total,0);
-  const rows=L.map(h=>{const s=stOf(h.status), od=isOverdue(h); return `<tr class="row" onclick="openDrawer('${h.id}')">
-    <td><div class="ct">${esc(h.ct)}</div><div class="sub">${esc(h.soBG||h.id)} · ${esc(h.type)}</div></td>
+  const L=live().filter(owes).sort((a,b)=>(isOverdue(b)-isOverdue(a))||String(a.due||'9').localeCompare(String(b.due||'9')));
+  const total=L.reduce((s,h)=>s+h.debt,0), sum=k=>live().filter(h=>h.status===k).reduce((s,h)=>s+h.total,0);
+  const rows=L.map(h=>{const s=stOf(h.status),od=isOverdue(h); return `<tr class="row" style="--tc:${tColor(h.type)}" onclick="openDrawer('${h.id}')">
+    <td><div class="ct">${esc(h.ct)}</div><div class="sub">${esc(h.soBG||h.id)} · ${tyLabel(h.type)}</div></td>
     <td><span class="pill c-${s.c}">${esc(h.status)}</span></td>
     <td>${h.d_nghiemthu?fmtD(h.d_nghiemthu):'<span class="sub">chưa nghiệm thu</span>'}</td>
     <td>${h.due?`<span class="${od?'debtv':''}">${fmtD(h.due)}${od?` (trễ ${daysBetween(h.due,today())} ngày)`:''}</span>`:'<span class="sub">—</span>'}</td>
     <td class="num">${money(h.total)}</td><td class="num">${money(h.paid)}</td><td class="num debtv">${money(h.debt)}</td></tr>`;}).join('');
-  const cards=L.map(h=>{const od=isOverdue(h); return `<div class="card" onclick="openDrawer('${h.id}')">
+  const cards=L.map(h=>{const od=isOverdue(h); return `<div class="card" style="--tc:${tColor(h.type)}" onclick="openDrawer('${h.id}')">
     <div class="h"><div><div class="ct">${esc(h.ct)}</div><div class="sub">${esc(h.status)}</div></div><b class="debtv">${money(h.debt)}</b></div>
     <div class="f"><span class="sub">Tổng ${money(h.total)} · đã thu ${money(h.paid)}</span><span class="${od?'debtv':'sub'}">${h.due?'Hạn '+fmtD(h.due):''}</span></div></div>`;}).join('');
   $('#view').innerHTML=`
     <div class="bar"><div style="flex:1"><b>${L.length}</b> hồ sơ còn nợ (từ lúc khách đồng ý) · Tổng: <b class="debtv">${money(total)} đ</b></div></div>
-    <div class="hint" style="margin-bottom:10px">Giá trị báo giá đang chờ khách trả lời: <b>${money(sum('Đã báo giá'))} đ</b> · đã chuyển HĐTC: <b>${money(sum('Chuyển HĐTC'))} đ</b></div>
+    <div class="hint" style="margin-bottom:10px">Báo giá đang chờ khách trả lời: <b>${money(sum('Đã báo giá'))} đ</b> · đã chuyển HĐTC: <b>${money(sum('Chuyển HĐTC'))} đ</b></div>
     ${L.length?`<div class="panel tbl"><table><thead><tr><th>Khách hàng</th><th>Trạng thái</th><th>Nghiệm thu</th><th>Hạn TT</th><th class="num">Tổng</th><th class="num">Đã thu</th><th class="num">Còn nợ</th></tr></thead><tbody>${rows}</tbody></table></div><div class="cards">${cards}</div>`
     :'<div class="panel empty">Không có công nợ.</div>'}`;
 }
 
-function renderCt(){
-  const q=norm(UI.ctq);
-  const L=DB.ct.filter(c=>!q||norm([c.name,c.addr,c.phone,c.region].join(' ')).includes(q));
-  const cnt=n=>DB.hs.filter(h=>norm(h.ct)===norm(n)).length;
-  const shown=L.slice(0,300);
+/* ---- tab Chi phí ---- */
+function allCosts(){ return live().flatMap(h=>(h.costs||[]).map((c,i)=>({...c,h,i}))); }
+function renderCp(){
+  const per=UI.cpMonth, L=allCosts().filter(c=>per==='all'||String(c.date).startsWith(per)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const by={}; L.forEach(c=>by[c.kind]=(by[c.kind]||0)+(Number(c.amount)||0));
+  const total=L.reduce((s,c)=>s+(Number(c.amount)||0),0);
+  const adv=allCosts().filter(needRefund), advSum=adv.reduce((s,c)=>s+(Number(c.amount)||0),0);
+  const months=[...new Set(allCosts().map(c=>String(c.date).slice(0,7)).concat(today().slice(0,7)))].sort().reverse();
+  const row=c=>`<tr><td>${fmtD(c.date)}</td><td class="row" style="cursor:pointer" onclick="openDrawer('${c.h.id}')"><div class="ct">${esc(c.h.ct)}</div><div class="sub">${esc(plain(c.h.request)).slice(0,60)}</div></td>
+    <td>${cIcon(c.kind)} ${esc(c.kind)}</td><td>${esc(c.payer)}${c.note?`<div class="sub">${esc(c.note)}</div>`:''}</td>
+    <td>${c.payer&&c.payer!==COMPANY_PAYER?`<label class="mini" style="display:flex;gap:5px;align-items:center"><input type="checkbox" ${c.refunded?'checked':''} onchange="toggleRefund('${c.h.id}',${c.i},this.checked)">đã hoàn</label>`:'<span class="mini">—</span>'}</td>
+    <td class="num">${money(c.amount)}</td></tr>`;
   $('#view').innerHTML=`
     <div class="bar">
-      <div class="search">🔍<input id="ctq" placeholder="Tìm tên, địa chỉ, khu vực…" value="${esc(UI.ctq)}" oninput="UI.ctq=this.value;const p=this.selectionStart;renderCt();const e=$('#ctq');e.focus();e.setSelectionRange(p,p)"></div>
-      <button class="btn pri" onclick="openCtForm()">+ Công trình</button>
+      <select class="btn" onchange="UI.cpMonth=this.value;renderCp()"><option value="all" ${per==='all'?'selected':''}>Tất cả thời gian</option>
+        ${months.map(m=>`<option value="${m}" ${per===m?'selected':''}>Tháng ${m.slice(5)}/${m.slice(0,4)}</option>`).join('')}</select>
+      <span class="sp"></span><button class="btn" onclick="exportCostCsv()">⬇ Xuất Excel</button>
     </div>
-    <div class="hint" style="margin-bottom:10px">${DB.ct.length} công trình trong danh mục gốc. Công trình nào cũng phải có địa chỉ; tên mới nhập khi tiếp nhận sẽ tự thêm vào đây.</div>
-    ${shown.length?`<div class="panel"><table><thead><tr><th>Tên công trình</th><th>Địa chỉ</th><th>Khu vực</th><th class="num">Hồ sơ</th></tr></thead><tbody>
-    ${shown.map(c=>`<tr class="row" onclick="openCtForm(${DB.ct.indexOf(c)})"><td class="ct">${esc(c.name)}${c.loai?`<span class="tag">${esc(c.loai)}</span>`:''}<div class="sub">${esc(c.phone)}</div></td><td>${esc(c.addr)||'<span class="debtv">thiếu địa chỉ</span>'}</td><td class="sub">${esc(c.region)}</td><td class="num">${cnt(c.name)||''}</td></tr>`).join('')}
-    </tbody></table></div>${L.length>300?'<div class="hint" style="margin-top:8px">Đang hiện 300 dòng đầu – gõ để tìm.</div>':''}`:'<div class="panel empty">Không tìm thấy.</div>'}`;
+    <div class="kcards">
+      <div class="stat"><div class="l">Tổng chi ${per==='all'?'':'tháng '+per.slice(5)+'/'+per.slice(0,4)}</div><div class="v">${money(total)}</div></div>
+      ${COST_KINDS.map(k=>`<div class="stat"><div class="l">${k.i} ${k.k}</div><div class="v">${money(by[k.k]||0)}</div></div>`).join('')}
+      <div class="stat"><div class="l">Tạm ứng chưa hoàn (mọi tháng)</div><div class="v" style="color:${advSum?'var(--red)':''}">${money(advSum)}</div></div>
+    </div>
+    <div class="hint" style="margin-bottom:10px">Ghi chi phí trong từng hồ sơ (mục Chi phí), phí vận chuyển nhập lúc bấm "Đã gửi vật tư". Người chi khác "${COMPANY_PAYER}" là nhân viên ứng trước – tick "đã hoàn" khi công ty trả lại.</div>
+    ${L.length?`<div class="panel" style="overflow:auto"><table><thead><tr><th>Ngày chi</th><th>Hồ sơ</th><th>Loại</th><th>Người chi</th><th>Hoàn ứng</th><th class="num">Số tiền</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`
+      :'<div class="panel empty">Chưa có khoản chi nào trong thời gian này.</div>'}`;
+}
+function toggleRefund(id,i,on){
+  const h=getHs(id); const costs=h.costs.map((c,k)=>k===i?{...c,refunded:on}:c);
+  saveRec({...h,costs}); toast(on?'Đã đánh dấu hoàn ứng':'Đã bỏ đánh dấu hoàn ứng');
+}
+
+function renderCt(bg){
+  if(!$('#ctq')){
+    $('#view').innerHTML=`<div class="bar">
+      <div class="search">🔍<input id="ctq" placeholder="Tìm tên, địa chỉ, khu vực…" value="${esc(UI.ctq)}" oninput="UI.ctq=this.value;renderCt()"></div>
+      <button class="btn pri" onclick="openCtForm()">+ Công trình</button></div><div class="hint" id="ctHint" style="margin-bottom:10px"></div><div id="ctList"></div>`;
+  }
+  const q=norm(UI.ctq), L=DB.ct.filter(c=>!q||norm([c.name,c.addr,c.phone,c.region].join(' ')).includes(q));
+  const cnt={}; live().forEach(h=>{const k=norm(h.ct); cnt[k]=(cnt[k]||0)+1;});
+  $('#ctHint').textContent=`${DB.ct.length} công trình trong danh mục gốc (tab CONG_TRINH). Công trình nào cũng phải có địa chỉ; tên mới nhập khi tiếp nhận sẽ tự thêm vào đây.`;
+  const shown=L.slice(0,300);
+  $('#ctList').innerHTML=shown.length?`<div class="panel"><table><thead><tr><th>Tên công trình</th><th>Địa chỉ</th><th>Khu vực</th><th class="num">Hồ sơ</th></tr></thead><tbody>
+    ${shown.map(c=>`<tr class="row" onclick="openCtForm(${DB.ct.indexOf(c)})"><td class="ct">${esc(c.name)}${c.loai?`<span class="tag">${esc(c.loai)}</span>`:''}<div class="sub">${esc(c.phone)}</div></td><td>${esc(c.addr)||'<span class="debtv">thiếu địa chỉ</span>'}</td><td class="sub">${esc(c.region)}</td><td class="num">${cnt[norm(c.name)]||''}</td></tr>`).join('')}
+    </tbody></table></div>${L.length>300?'<div class="hint" style="margin-top:8px">Đang hiện 300 dòng đầu – gõ để tìm.</div>':''}`:'<div class="panel empty">Không tìm thấy.</div>';
 }
 
 /* ================= CHI TIẾT HỒ SƠ ================= */
 const getHs = id => DB.hs.find(h=>h.id===id);
-function openDrawer(id){ UI.openId=id; $('#ov').classList.add('on'); $('#drawer').classList.add('on'); renderDrawer(); }
-function closeDrawer(){ UI.openId=null; $('#ov').classList.remove('on'); $('#drawer').classList.remove('on'); }
-
+function openDrawer(id){ UI.openId=id; UI.draft=null; $('#ov').classList.add('on'); $('#drawer').classList.add('on'); renderDrawer(); $('#drawer .db').scrollTop=0; }
+async function closeDrawer(){
+  if(UI.draft && !await ask('Báo giá đang sửa <b>chưa lưu</b>. Đóng và bỏ thay đổi?','Bỏ thay đổi')) return;
+  UI.openId=null; UI.draft=null; $('#ov').classList.remove('on'); $('#drawer').classList.remove('on');
+}
 function stepDetail(h,s){
   const x=[];
   if(s.k==='Đã báo giá'&&h.soBG) x.push('Số '+esc(h.soBG));
@@ -535,13 +628,11 @@ function stepDetail(h,s){
   return x.length?' · '+x.join(' · '):'';
 }
 function renderDrawer(){
-  const h=getHs(UI.openId); if(!h){ closeDrawer(); return; }
-  const side=SIDE.some(s=>s.k===h.status);
-  const curIdx=STATUSES.findIndex(s=>s.k===h.status);
+  const h=getHs(UI.openId); if(!h||h.deleted){ UI.openId=null; UI.draft=null; $('#ov').classList.remove('on'); $('#drawer').classList.remove('on'); return; }
+  const side=SIDE.some(s=>s.k===h.status), curIdx=STATUSES.findIndex(s=>s.k===h.status);
   const reached=side?Math.max(...STATUSES.map((s,i)=>h[s.d]?i:-1)):curIdx;
   const steps=STATUSES.map((s,i)=>{
-    const d=h[s.d], cur=i===curIdx, done=!!d&&i<=reached, skip=!d&&i<reached;
-    let act='';
+    const d=h[s.d], cur=i===curIdx, done=!!d&&i<=reached, skip=!d&&i<reached; let act='';
     if(!side){
       if(i>curIdx) act=`<button class="btn sm ${i===curIdx+1?'pri':''}" onclick="askStatus('${h.id}','${s.k}')">${i===curIdx+1?'Chuyển →':'Chuyển'}</button>`;
       else if(d) act=`<button class="btn sm" title="Sửa ngày / thông tin" onclick="askStatus('${h.id}','${s.k}',true)">✎</button>`;
@@ -550,49 +641,54 @@ function renderDrawer(){
     return `<div class="step ${cur?'cur done':done?'done':skip?'skip':''}"><div class="bul">${done?'✓':i+1}</div>
       <div><div class="nm">${s.k}</div><div class="dt">${d?fmtD(d)+stepDetail(h,s):skip?'bỏ qua':'—'}</div></div><div class="act">${act}</div></div>`;
   }).join('');
-  const lines=h.lines||[], pays=h.pays||[], hist=(h.history||[]).slice().reverse();
-  const canQuote=!side;
+  const dr=UI.draft&&UI.draft.id===h.id?UI.draft:null;
+  const q=dr||{lines:h.lines||[],vat:h.vat,validTo:h.validTo,intro:h.intro,terms:h.terms};
+  const pays=h.pays||[], costs=h.costs||[], hist=(h.history||[]).slice().reverse(), cl=costLine(h);
   $('#drawer').innerHTML=`
     <div class="dh"><button class="ibtn" onclick="closeDrawer()">✕</button>
       <div style="flex:1;min-width:0"><h3>${esc(h.ct)}</h3><div class="sub">${esc(h.addr)}</div></div>
       <span class="pill c-${stOf(h.status).c}">${esc(h.status)}</span></div>
     <div class="db">
-      <div class="sec"><h4>Tiếp nhận <button class="btn sm" onclick="openHsForm('${h.id}')">✎ Sửa</button></h4>
+      <div class="sec" style="border-left:4px solid ${tColor(h.type)}"><h4>Tiếp nhận <span><button class="btn sm" onclick="openHsForm(null,'${h.id}')" title="Tạo hồ sơ mới từ hồ sơ này">⧉ Nhân bản</button> <button class="btn sm" onclick="openHsForm('${h.id}')">✎ Sửa</button></span></h4>
         <div class="kv">
-          <span>Loại BG</span><div>${esc(h.type)}</div>
+          <span>Loại BG</span><div>${tyLabel(h.type)}</div>
           <span>Nội dung</span><div>${esc(h.request)}</div>
           <span>Liên hệ</span><div>${esc(h.contact)} ${h.phone?'· '+esc(h.phone):''}</div>
           <span>Số BG / Số HĐ</span><div>${esc(h.soBG)||'—'} / ${esc(h.soHD)||'—'}</div>
           ${h.reason?`<span>Lý do từ chối</span><div class="debtv">${esc(h.reason)}</div>`:''}
-          <span>Ghi chú</span><div>${esc(h.note)||'<span class="sub">—</span>'}</div>
-        </div></div>
+          ${h.note?`<span>Ghi chú</span><div>${esc(h.note)}</div>`:''}
+        </div>
+        ${cl?`<div class="costline">Chi phí: ${cl}</div>`:''}</div>
 
       <div class="sec"><h4>Tiến độ <span class="hint" style="text-transform:none;letter-spacing:0">Bấm "Chuyển" là tự ghi ngày</span></h4>
         <div class="steps">${steps}</div>
         ${side?`<div class="warn" style="margin-top:10px"><b>${esc(h.status)}</b> ngày ${fmtD(h[stOf(h.status).d])}${h.status==='Khách từ chối'&&h.reason?' – '+esc(h.reason):''}${h.status==='Chuyển HĐTC'&&h.soHD?' – HĐ '+esc(h.soHD):''}
             <div style="margin-top:6px"><button class="btn sm" onclick="askBack('${h.id}','${STATUSES[Math.max(0,reached)].k}')">↺ Mở lại hồ sơ</button></div></div>`
-        : (h.status==='Đã báo giá'||h.status==='Tiếp nhận')?`<div class="side">
+        :(h.status==='Đã báo giá'||h.status==='Tiếp nhận')?`<div class="side">
             <button class="btn sm red" onclick="askStatus('${h.id}','Khách từ chối')">Khách từ chối</button>
             <button class="btn sm" onclick="askStatus('${h.id}','Chuyển HĐTC')">Chuyển HĐTC</button></div>`:''}
       </div>
 
       <div class="sec"><h4>Báo giá ${h.soBG?`<span class="tag" style="text-transform:none">${esc(h.soBG)}</span>`:''}<span><button class="btn sm" onclick="printQuote('${h.id}')">🖨 In / PDF</button></span></h4>
+        ${!side?`<div class="fmt"><button title="Chữ đậm (Ctrl+B)" onmousedown="event.preventDefault()" onclick="fmtWrap('**')"><b>B</b></button>
+          <button title="Chữ nghiêng (Ctrl+I)" onmousedown="event.preventDefault()" onclick="fmtWrap('*')"><i>I</i></button>
+          <span class="mini">Bôi đen chữ rồi bấm B / I · Enter để xuống dòng · gõ vài chữ để gợi ý vật tư cũ</span></div>`:''}
         <table class="ql"><thead><tr><th style="width:56%">Chi tiết</th><th style="width:10%">SL</th><th style="width:17%">Đơn giá</th><th class="num" style="width:15%">Thành tiền</th><th></th></tr></thead>
-        <tbody id="qlBody">${lines.map(qlRow).join('')}</tbody></table>
-        ${canQuote?`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
+        <tbody id="qlBody">${(q.lines||[]).map(qlRow).join('')}</tbody></table>
+        ${!side?`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
           <button class="btn sm" onclick="addLine()">+ Thêm dòng</button><span class="sp"></span>
           <label class="hint" style="display:flex;align-items:center;gap:6px">VAT
             <select id="vatSel" onchange="qlChanged()" style="border:1px solid var(--line);border-radius:7px;padding:5px">
-            ${[0,8,10].map(v=>`<option value="${v}" ${h.vat===v?'selected':''}>${v}%</option>`).join('')}</select></label></div>`
+            ${[0,8,10].map(v=>`<option value="${v}" ${Number(q.vat)===v?'selected':''}>${v}%</option>`).join('')}</select></label></div>`
           :`<input type="hidden" id="vatSel" value="${h.vat}">`}
         <div class="tot" id="qlTot"></div>
-        ${canQuote?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Nội dung in trên báo giá (hiệu lực, câu mở đầu, phương thức thanh toán)</summary>
+        ${!side?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Nội dung in trên báo giá (hiệu lực, câu mở đầu, phương thức thanh toán)</summary>
           <div style="display:grid;gap:8px;margin-top:8px">
-            <div class="fld"><label>Hiệu lực đến</label><input type="date" id="qValid" value="${h.validTo||''}" onchange="qlChanged()"><div class="hint">Để trống = ngày báo giá + ${cfg.hieuLuc} ngày.</div></div>
-            <div class="fld"><label>I. Nội dung công việc</label><input id="qIntro" value="${esc(h.intro||INTRO[h.type]||INTRO['Sửa chữa'])}" oninput="qlChanged()"></div>
-            <div class="fld"><label>II. Phương thức thanh toán (mỗi dòng 1 gạch đầu dòng, **chữ đậm**)</label><textarea id="qTerms" oninput="qlChanged()">${esc(h.terms||cfg.terms)}</textarea></div>
+            <div class="fld"><label>Hiệu lực đến</label><input type="date" id="qValid" value="${q.validTo||''}" onchange="qlChanged()"><div class="hint">Để trống = ngày báo giá + ${cfg.hieuLuc} ngày.</div></div>
+            <div class="fld"><label>I. Nội dung công việc</label><input id="qIntro" value="${esc(q.intro||INTRO[h.type]||INTRO['Sửa chữa'])}" oninput="qlChanged()"></div>
+            <div class="fld"><label>II. Phương thức thanh toán (mỗi dòng 1 gạch đầu dòng)</label><textarea id="qTerms" oninput="qlChanged()">${esc(q.terms||cfg.terms)}</textarea></div>
           </div></details>
-        <div style="text-align:right;margin-top:10px"><button class="btn pri sm" id="qlSave" onclick="saveLines()" disabled style="opacity:.5">Lưu báo giá</button></div>`:''}
+        <div style="text-align:right;margin-top:10px">${dr?'<span class="mini" style="color:var(--red);margin-right:8px">● chưa lưu</span>':''}<button class="btn pri sm" id="qlSave" onclick="saveLines()" ${dr?'':'disabled style="opacity:.5"'}>Lưu báo giá</button></div>`:''}
       </div>
 
       <div class="sec"><h4>Thanh toán ${owes(h)||h.status==='Hoàn tất'?`<button class="btn sm" onclick="openPayForm('${h.id}')">+ Ghi thu</button>`:''}</h4>
@@ -607,111 +703,174 @@ function renderDrawer(){
         </tbody></table>`:'<div class="hint">Chưa có khoản thu nào.</div>'}
       </div>
 
+      <div class="sec"><h4>Chi phí <button class="btn sm" onclick="openCostForm('${h.id}')">+ Ghi chi</button></h4>
+        ${costs.length?`<table class="ql"><thead><tr><th>Ngày</th><th>Loại</th><th>Người chi</th><th class="num">Số tiền</th><th></th></tr></thead><tbody>
+          ${costs.map((c,i)=>`<tr><td>${fmtD(c.date)}</td><td>${cIcon(c.kind)} ${esc(c.kind)}${c.note?'<div class="sub">'+esc(c.note)+'</div>':''}</td>
+            <td>${esc(c.payer)}${needRefund(c)?'<div class="sub" style="color:var(--red)">chưa hoàn ứng</div>':''}</td><td class="num">${money(c.amount)}</td>
+            <td><button class="x" onclick="delCost('${h.id}',${i})">×</button></td></tr>`).join('')}
+        </tbody></table>
+        <div class="tot"><span>Tổng chi</span><span>${money(h.cost)}</span>${h.total?`<span><b>Còn lại (BG − chi)</b></span><b class="${h.total-h.cost<0?'debtv':''}">${money(h.total-h.cost)} đ</b>`:''}</div>`
+        :'<div class="hint">Chưa có khoản chi. Phí vận chuyển nhập lúc "Đã gửi vật tư"; tiền chi trước (sửa board, mua vật tư…) bấm "+ Ghi chi".</div>'}
+      </div>
+
       <div class="sec"><h4>Lịch sử</h4>
         ${hist.length?hist.map(x=>`<div style="padding:5px 0;border-bottom:1px solid var(--line2);font-size:13px"><span class="sub">${esc(x.time)}</span> · ${x.from?esc(x.from)+' → ':''}<b>${esc(x.to)}</b>${x.date?' ('+fmtD(x.date)+')':''}${x.note?' – '+esc(x.note):''}</div>`).join(''):'<div class="hint">—</div>'}
       </div>
-      <div style="text-align:center"><button class="btn sm red" onclick="delHs('${h.id}')">Xóa hồ sơ</button></div>
+      <div style="text-align:center"><button class="btn sm red" onclick="trashHs('${h.id}')">🗑 Chuyển vào thùng rác</button></div>
     </div>`;
+  document.querySelectorAll('#qlBody textarea').forEach(autoGrow);
   qlTotals();
 }
 
-/* ---- dòng báo giá ---- */
+/* ---- dòng báo giá: chữ đậm/nghiêng, xuống dòng, gợi ý vật tư ---- */
 function qlRow(l){
-  return `<tr><td><input value="${esc(l.item)}" oninput="qlChanged()" placeholder="Chi tiết hạng mục"></td>
+  return `<tr><td class="it"><textarea rows="1" placeholder="Chi tiết hạng mục" oninput="autoGrow(this);qlChanged();itemSuggest(this)" onkeydown="itemKey(event,this)" onfocus="lastTa=this" onblur="setTimeout(hideSug,150)">${esc(l.item)}</textarea><div class="pv" ${/[*\n]/.test(l.item||'')?'':'hidden'}>${md(l.item)}</div><div class="acl"></div></td>
     <td><input value="${l.qty??''}" inputmode="decimal" oninput="qlChanged()"></td>
     <td><input value="${l.price?money(l.price):''}" inputmode="numeric" oninput="fmtMoneyInput(this);qlChanged()"></td>
     <td class="num" style="padding-top:11px">${money(qtyNum(l.qty)*(Number(l.price)||0))}</td>
     <td><button class="x" onclick="this.closest('tr').remove();qlChanged()">×</button></td></tr>`;
 }
+let lastTa=null;
+function autoGrow(t){ t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'; }
+function fmtWrap(mark){
+  const t=lastTa; if(!t||!document.body.contains(t)) return toast('Bấm vào ô Chi tiết, bôi đen chữ rồi bấm B / I');
+  let s=t.selectionStart, e=t.selectionEnd, v=t.value, L=mark.length;
+  if(v.slice(s-L,s)===mark && v.slice(e,e+L)===mark && !(mark==='*'&&v.slice(s-2,s)==='**'&&v.slice(e,e+2)==='**')){
+    t.value=v.slice(0,s-L)+v.slice(s,e)+v.slice(e+L); t.setSelectionRange(s-L,e-L);
+  } else { t.value=v.slice(0,s)+mark+v.slice(s,e)+mark+v.slice(e); t.setSelectionRange(s+L,e+L); }
+  t.focus(); autoGrow(t); qlChanged();
+}
 function fmtMoneyInput(el){ const p=el.selectionStart,len=el.value.length; const n=parseNum(el.value); el.value=n?money(n):''; const np=Math.max(0,p+(el.value.length-len)); el.setSelectionRange(np,np); }
 function readLines(){
-  return [...document.querySelectorAll('#qlBody tr')].map(tr=>{ const [a,c,d]=tr.querySelectorAll('input');
-    return {item:a.value.trim(), qty:qtyNum(c.value), price:parseNum(d.value)}; }).filter(l=>l.item||l.price);
+  return [...document.querySelectorAll('#qlBody tr')].map(tr=>{ const t=tr.querySelector('textarea'), [c,d]=tr.querySelectorAll('input');
+    return {item:t.value.trim(),qty:qtyNum(c.value),price:parseNum(d.value)}; }).filter(l=>l.item||l.price);
 }
-function addLine(){ $('#qlBody').insertAdjacentHTML('beforeend',qlRow({item:'',qty:1,price:0})); $('#qlBody tr:last-child input').focus(); qlChanged(); }
+function addLine(){ $('#qlBody').insertAdjacentHTML('beforeend',qlRow({item:'',qty:1,price:0})); const t=$('#qlBody tr:last-child textarea'); t.focus(); qlChanged(); }
 function qlChanged(){
-  document.querySelectorAll('#qlBody tr').forEach(tr=>{ const i=tr.querySelectorAll('input'); tr.children[3].textContent=money(qtyNum(i[1].value)*parseNum(i[2].value)); });
-  const b=$('#qlSave'); if(b){ b.disabled=false; b.style.opacity=1; } qlTotals();
+  document.querySelectorAll('#qlBody tr').forEach(tr=>{ const t=tr.querySelector('textarea'), i=tr.querySelectorAll('input');
+    tr.children[3].textContent=money(qtyNum(i[0].value)*parseNum(i[1].value));
+    const pv=tr.querySelector('.pv'); const show=/[*\n]/.test(t.value); pv.hidden=!show; if(show) pv.innerHTML=md(t.value); });
+  const b=$('#qlSave'); if(b){ b.disabled=false; b.style.opacity=1; }
+  UI.draft={id:UI.openId, lines:readLines(), vat:Number($('#vatSel').value)||0, validTo:$('#qValid')?.value||'', intro:$('#qIntro')?.value.trim()||'', terms:$('#qTerms')?.value.trim()||''};
+  qlTotals();
 }
 function qlTotals(){
-  const L=readLines(), vat=Number($('#vatSel').value)||0;
+  const L=UI.draft&&UI.draft.id===UI.openId?UI.draft.lines:readLines(), vat=Number($('#vatSel').value)||0;
   const sub=L.reduce((s,l)=>s+l.qty*l.price,0), va=Math.round(sub*vat/100);
   $('#qlTot').innerHTML=`<span>Thành tiền</span><span>${money(sub)}</span><span>VAT ${pad2(vat)}%</span><span>${money(va)}</span><span><b>Tổng cộng</b></span><b>${money(sub+va)} đ</b>`;
 }
-async function saveLines(){
-  const h=getHs(UI.openId);
-  const rec={...h, lines:readLines(), vat:Number($('#vatSel').value)||0, validTo:$('#qValid').value, intro:$('#qIntro').value.trim(), terms:$('#qTerms').value.trim()};
-  if(rec.terms===cfg.terms) rec.terms='';
-  if(rec.intro===INTRO[h.type]) rec.intro='';
-  await saveRec(rec); toast('Đã lưu báo giá');
-  if(h.status==='Tiếp nhận' && rec.lines.length && await ask('Đã có báo giá. Chuyển sang <b>"Đã báo giá"</b> và cấp số BG?','Chuyển')) askStatus(h.id,'Đã báo giá');
+// danh mục vật tư từ các báo giá cũ: chữ + giá gần nhất + số lần dùng
+function catalog(){
+  const m={};
+  DB.hs.forEach(h=>(h.lines||[]).forEach(l=>{ const k=norm(l.item); if(!k) return; const d=h.d_baogia||h.d_nhan||h.created||'';
+    const o=m[k]||(m[k]={item:l.item,price:l.price,d:'',n:0}); o.n++; if(d>=o.d){ o.d=d; o.price=l.price; o.item=l.item; } }));
+  return Object.values(m);
 }
-async function saveRec(rec){
-  const clean={...rec}; delete clean.history;
-  return save('saveHoSo',{rec:clean},()=>{
-    calc(clean);
-    if(clean.soBG==='AUTO') clean.soBG=demoNextSoBG();
-    if(!clean.id){
-      clean.id=demoNewId(); clean.created=today(); clean.status='Tiếp nhận'; clean.d_nhan=clean.d_nhan||clean.created;
-      clean.history=[{time:nowStr(), hsId:clean.id, from:'', to:'Tiếp nhận', date:clean.d_nhan, note:'Tạo hồ sơ'}];
-      DB.hs.push(clean);
-    } else { const i=DB.hs.findIndex(x=>x.id===clean.id); clean.history=DB.hs[i].history; DB.hs[i]=clean; }
-    clean.updated=nowStr(); demoEnsureCT(clean); return {id:clean.id};
-  });
+let sugList=[], sugIdx=-1;
+function itemSuggest(t){
+  const box=t.parentElement.querySelector('.acl'), q=norm(t.value);
+  if(q.length<2||t.value.includes('\n')){ box.classList.remove('on'); return; }
+  const words=q.split(' ');
+  sugList=catalog().filter(c=>{ const n=norm(c.item); return n!==q && words.every(w=>n.includes(w)); }).sort((a,b)=>b.n-a.n).slice(0,8);
+  sugIdx=-1;
+  box.innerHTML=sugList.map((c,i)=>`<div class="aci" onmousedown="event.preventDefault();pickItem(${i})"><b>${esc(plain(c.item))}</b><small>${money(c.price)} đ · dùng ${c.n} lần · gần nhất ${fmtD(c.d)}</small></div>`).join('');
+  box.classList.toggle('on',sugList.length>0);
+}
+function pickItem(i){
+  const t=lastTa, c=sugList[i]; if(!t||!c) return;
+  t.value=c.item; const tr=t.closest('tr'); tr.querySelectorAll('input')[1].value=c.price?money(c.price):'';
+  hideSug(); autoGrow(t); qlChanged(); tr.querySelectorAll('input')[0].focus(); tr.querySelectorAll('input')[0].select();
+}
+function hideSug(){ document.querySelectorAll('#qlBody .acl').forEach(b=>b.classList.remove('on')); }
+function itemKey(e,t){
+  if((e.ctrlKey||e.metaKey)&&(e.key==='b'||e.key==='B')){ e.preventDefault(); lastTa=t; fmtWrap('**'); return; }
+  if((e.ctrlKey||e.metaKey)&&(e.key==='i'||e.key==='I')){ e.preventDefault(); lastTa=t; fmtWrap('*'); return; }
+  const box=t.parentElement.querySelector('.acl'); if(!box.classList.contains('on')) return;
+  const items=[...box.querySelectorAll('.aci')];
+  if(e.key==='ArrowDown'){ sugIdx=Math.min(sugIdx+1,items.length-1); e.preventDefault(); }
+  else if(e.key==='ArrowUp'){ sugIdx=Math.max(sugIdx-1,0); e.preventDefault(); }
+  else if(e.key==='Enter'&&sugIdx>=0){ e.preventDefault(); pickItem(sugIdx); return; }
+  else if(e.key==='Escape'){ hideSug(); return; }
+  items.forEach((x,i)=>x.classList.toggle('hi',i===sugIdx));
+}
+async function saveLines(){
+  const h=getHs(UI.openId), d=UI.draft||{lines:readLines()};
+  const rec={...h,lines:d.lines,vat:Number($('#vatSel').value)||0,validTo:$('#qValid').value,intro:$('#qIntro').value.trim(),terms:$('#qTerms').value.trim()};
+  if(rec.terms===cfg.terms) rec.terms=''; if(rec.intro===INTRO[h.type]) rec.intro='';
+  UI.draft=null; saveRec(rec); toast('Đã lưu báo giá');
+  if(h.status==='Tiếp nhận'&&rec.lines.length&&await ask('Đã có báo giá. Chuyển sang <b>"Đã báo giá"</b> và cấp số BG?','Chuyển')) askStatus(h.id,'Đã báo giá');
 }
 
-/* ---- đổi trạng thái: tự ghi ngày + hỏi thông tin đi kèm ---- */
-const dl=(id,arr)=>`<datalist id="${id}">${arr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
-function askStatus(id, status, editOnly){
-  const h=getHs(id), s=stOf(status);
-  const date=h[s.d]||today();
-  let f='';
-  if(status==='Đã báo giá') f+=`<div class="fld"><label>Số báo giá</label><input id="xSoBG" value="${esc(h.soBG)}" placeholder="Để trống = tự cấp số kế tiếp (HDE/xxxx/năm)"></div>
+/* ---- ghi dữ liệu: đổi ngay trên màn hình, đồng bộ ngầm ---- */
+function saveRec(rec,isNew){
+  const clean={...rec}; delete clean.history;
+  let autoBG=false;
+  if(clean.soBG==='AUTO'){ clean.soBG=nextSoBG(); autoBG=true; }
+  calc(clean); clean.updated=nowStr();
+  if(isNew){
+    clean.id=newId(); clean.created=today(); clean.status='Tiếp nhận'; clean.d_nhan=clean.d_nhan||clean.created;
+    clean.history=[{time:nowStr(),hsId:clean.id,from:'',to:'Tiếp nhận',date:clean.d_nhan,note:'Tạo hồ sơ'}];
+    DB.hs.push(clean);
+  } else { const i=DB.hs.findIndex(x=>x.id===clean.id); clean.history=DB.hs[i].history; DB.hs[i]=clean; }
+  ensureCT(clean); render();
+  const payload={...clean}; delete payload.history; if(autoBG) payload.soBG='AUTO'; if(isNew) payload._new=true;
+  const localId=clean.id;
+  sync('saveHoSo',{rec:payload},id=>{ if(id!==localId&&UI.openId===localId) UI.openId=id; });
+  return clean;
+}
+function doStatus(id,status,date,note,clearAfter,extra){
+  const h=getHs(id), from=h.status, s=stOf(status), ex={...(extra||{})};
+  let autoBG=false;
+  if(ex.soBG==='AUTO'){ ex.soBG=nextSoBG(); autoBG=true; }
+  const add=ex.addCost; delete ex.addCost;
+  Object.assign(h,ex); h.status=status; h[s.d]=date;
+  if(add&&Number(add.amount)) (h.costs=h.costs||[]).push({...add,refunded:false});
+  if(clearAfter){ const i=STATUSES.findIndex(x=>x.k===status); STATUSES.slice(i+1).forEach(x=>h[x.d]=''); h.d_tuchoi=''; h.d_hdtc=''; }
+  h.updated=nowStr(); (h.history=h.history||[]).push({time:nowStr(),hsId:id,from,to:status,date,note});
+  calc(h); render();
+  const sendEx={...ex}; if(autoBG) sendEx.soBG='AUTO'; if(add) sendEx.addCost=add;
+  sync('setStatus',{id,status,date,note,clearAfter,extra:sendEx});
+}
+
+/* ---- đổi trạng thái ---- */
+function askStatus(id,status,editOnly){
+  const h=getHs(id), s=stOf(status), date=h[s.d]||today(); let f='';
+  if(status==='Đã báo giá') f+=`<div class="fld"><label>Số báo giá</label><input id="xSoBG" value="${esc(h.soBG)}" placeholder="Để trống = tự cấp số kế tiếp (${esc(nextSoBG())})"></div>
       ${!h.total?'<div class="warn">Hồ sơ chưa có dòng báo giá nào.</div>':''}`;
-  if(status==='Đã gửi vật tư') f+=`<div class="row2"><div class="fld"><label>Phương thức gửi</label><input id="xCach" list="dlWay" value="${esc(h.vt_cach)}">${dl('dlWay',SEND_WAYS)}</div>
+  if(status==='Đã gửi vật tư'){
+    f+=`<div class="row2"><div class="fld"><label>Phương thức gửi</label><input id="xCach" list="dlWay" value="${esc(h.vt_cach)}">${dl('dlWay',SEND_WAYS)}</div>
       <div class="fld"><label>Phiếu xuất kho</label><input id="xPhieu" value="${esc(h.vt_phieu)}"></div></div>
       <div class="fld"><label>Người nhận</label><input id="xNhan" list="dlStaff" value="${esc(h.vt_nguoinhan)}">${dl('dlStaff',cfg.staff)}</div>`;
+    if(!editOnly) f+=`<div class="row2"><div class="fld"><label>🚚 Phí vận chuyển (đ)</label><input id="xShip" inputmode="numeric" oninput="fmtMoneyInput(this)" placeholder="Không tốn phí thì để trống"></div>
+      <div class="fld"><label>Người chi phí VC</label><input id="xShipBy" list="dlStaff" value="${esc(COMPANY_PAYER)}"></div></div>`;
+  }
   if(status==='Đã thi công') f+=`<div class="fld"><label>Người thi công</label><input id="xTc" list="dlStaff" value="${esc(h.tc_nguoi)}">${dl('dlStaff',cfg.staff)}</div>`;
   if(status==='Đã nghiệm thu') f+=`<div class="hint">Hạn thanh toán tự đặt = ngày nghiệm thu + ${cfg.hanTT} ngày (đổi trong ⚙ Cài đặt, hoặc sửa riêng ở mục Thanh toán).</div>`;
   if(status==='Khách từ chối') f+=`<div class="fld"><label>Lý do từ chối <span class="req">*</span></label><input id="xReason" value="${esc(h.reason)}" placeholder="VD: Khách chê đắt"></div>`;
   if(status==='Chuyển HĐTC') f+=`<div class="fld"><label>Số HĐ</label><input id="xSoHD" value="${esc(h.soHD)}"></div>`;
-  if(status!=='Tiếp nhận'&&status!=='Đã báo giá'&&status!=='Khách từ chối'&&!h.total) f+='<div class="warn">Hồ sơ chưa có báo giá (giá trị = 0).</div>';
-  openModal(`${editOnly?'Sửa':'Chuyển sang'}: ${esc(status)}`, `
+  if(!['Tiếp nhận','Đã báo giá','Khách từ chối'].includes(status)&&!h.total) f+='<div class="warn">Hồ sơ chưa có báo giá (giá trị = 0).</div>';
+  openModal(`${editOnly?'Sửa':'Chuyển sang'}: ${esc(status)}`,`
     <div class="fld"><label>Ngày ${esc(s.s).toLowerCase()}</label><input type="date" id="xDate" value="${editOnly?date:today()}">
       ${editOnly?'':'<div class="hint">Mặc định hôm nay. Kỹ thuật báo trễ thì chọn lại ngày thực tế.</div>'}</div>
-    ${f}
-    ${editOnly?'':'<div class="fld"><label>Ghi chú (không bắt buộc)</label><input id="xNote" placeholder="VD: khách đồng ý qua Zalo"></div>'}`,
-  async ()=>{
-    const d=$('#xDate').value||today(), v=sel=>$(sel)?$(sel).value.trim():undefined;
-    const extra={};
-    if(status==='Đã báo giá'){ extra.soBG=v('#xSoBG')||'AUTO'; if(!h.validTo) extra.validTo=addDays(d,cfg.hieuLuc); }
-    if(status==='Đã gửi vật tư'){ extra.vt_cach=v('#xCach'); extra.vt_phieu=v('#xPhieu'); extra.vt_nguoinhan=v('#xNhan'); }
-    if(status==='Đã thi công') extra.tc_nguoi=v('#xTc');
-    if(status==='Đã nghiệm thu' && (!h.due || editOnly)) extra.due=addDays(d,cfg.hanTT);
-    if(status==='Khách từ chối'){ extra.reason=v('#xReason'); if(!extra.reason){ toast('Nhập lý do từ chối',true); return; } }
-    if(status==='Chuyển HĐTC') extra.soHD=v('#xSoHD');
-    if(editOnly){
-      const rec={...h, ...extra}; rec[s.d]=d;
-      if(rec.soBG==='AUTO') rec.soBG=h.soBG||'AUTO';
-      await saveRec(rec); closeModal(); toast('Đã cập nhật'); return;
-    }
-    await doStatus(id,status,d,v('#xNote')||'',false,extra);
-    closeModal(); toast(`Đã chuyển "${status}" – ghi ngày ${fmtD(d)}`);
+    ${f}${editOnly?'':'<div class="fld"><label>Ghi chú (không bắt buộc)</label><input id="xNote" placeholder="VD: khách đồng ý qua Zalo"></div>'}`,
+  ()=>{
+    const d=$('#xDate').value||today(), v=sel=>$(sel)?$(sel).value.trim():undefined, ex={};
+    if(status==='Đã báo giá'){ ex.soBG=v('#xSoBG')||(editOnly&&h.soBG)||'AUTO'; if(!h.validTo) ex.validTo=addDays(d,cfg.hieuLuc); }
+    if(status==='Đã gửi vật tư'){ ex.vt_cach=v('#xCach'); ex.vt_phieu=v('#xPhieu'); ex.vt_nguoinhan=v('#xNhan');
+      const ship=parseNum(v('#xShip')||''); if(ship) ex.addCost={date:d,kind:'Vận chuyển',amount:ship,payer:v('#xShipBy')||COMPANY_PAYER,note:''}; }
+    if(status==='Đã thi công') ex.tc_nguoi=v('#xTc');
+    if(status==='Đã nghiệm thu'&&(!h.due||editOnly)) ex.due=addDays(d,cfg.hanTT);
+    if(status==='Khách từ chối'){ ex.reason=v('#xReason'); if(!ex.reason) return toast('Nhập lý do từ chối',true); }
+    if(status==='Chuyển HĐTC') ex.soHD=v('#xSoHD');
+    closeModal();
+    if(editOnly){ const rec={...h,...ex}; rec[s.d]=d; saveRec(rec); toast('Đã cập nhật'); return; }
+    doStatus(id,status,d,v('#xNote')||'',false,ex);
+    toast(`Đã chuyển "${status}" – ghi ngày ${fmtD(d)}`+(ex.addCost?` · phí VC ${money(ex.addCost.amount)}`:''));
   }, editOnly?'Lưu':'Chuyển');
 }
-async function askBack(id, status){
+async function askBack(id,status){
   if(!await ask(`Quay lại bước <b>"${esc(status)}"</b>?<br>Ngày của các bước sau sẽ bị xóa.`,'Quay lại')) return;
-  const h=getHs(id); await doStatus(id,status,h[stOf(status).d]||today(),'Quay lại / mở lại',true,{});
-  toast('Đã quay lại "'+status+'"');
-}
-function doStatus(id,status,date,note,clearAfter,extra){
-  return save('setStatus',{id,status,date,note,clearAfter,extra},()=>{
-    const h=getHs(id), from=h.status, s=stOf(status);
-    Object.assign(h,extra||{}); if(h.soBG==='AUTO') h.soBG=demoNextSoBG();
-    h.status=status; h[s.d]=date;
-    if(clearAfter){ const i=STATUSES.findIndex(x=>x.k===status); STATUSES.slice(i+1).forEach(x=>h[x.d]=''); h.d_tuchoi=''; h.d_hdtc=''; }
-    h.updated=nowStr(); (h.history=h.history||[]).push({time:nowStr(),hsId:id,from,to:status,date,note});
-  });
+  doStatus(id,status,getHs(id)[stOf(status).d]||today(),'Quay lại / mở lại',true,{}); toast('Đã quay lại "'+status+'"');
 }
 
 /* ---- thanh toán ---- */
@@ -722,36 +881,68 @@ function openPayForm(id){
     <div class="row2"><div class="fld"><label>Ngày thanh toán</label><input type="date" id="pDate" value="${today()}"></div>
       <div class="fld"><label>Số tiền (đ) <span class="req">*</span></label><input id="pAmt" inputmode="numeric" value="${h.debt>0?money(h.debt):''}" oninput="fmtMoneyInput(this)"></div></div>
     <div class="row2"><div class="fld"><label>Hình thức</label><select id="pMethod">${METHODS.map(m=>`<option value="${m}">${m==='CK'?'CK – Chuyển khoản':'TM – Tiền mặt'}</option>`).join('')}</select></div>
-      <div class="fld"><label>Người nhận tiền</label><input id="pRecv" list="dlStaff2" value="${esc(cfg.staff.includes('TK Công ty')?'TK Công ty':'')}">${dl('dlStaff2',cfg.staff)}</div></div>
+      <div class="fld"><label>Người nhận tiền</label><input id="pRecv" list="dlStaff2" value="${esc(COMPANY_PAYER)}">${dl('dlStaff2',cfg.staff)}</div></div>
     <div class="fld"><label>Ghi chú</label><input id="pNote" placeholder="VD: đợt 1"></div>`,
-  async ()=>{
-    const amount=parseNum($('#pAmt').value); if(!amount){ toast('Nhập số tiền',true); return; }
+  ()=>{
+    const amount=parseNum($('#pAmt').value); if(!amount) return toast('Nhập số tiền',true);
     const date=$('#pDate').value||today();
     const pay={date,amount,method:$('#pMethod').value,receiver:$('#pRecv').value.trim(),note:$('#pNote').value.trim()};
-    await saveRec({...h,pays:[...(h.pays||[]),pay]}); closeModal();
+    closeModal(); saveRec({...h,pays:[...(h.pays||[]),pay]});
     const hh=getHs(id);
-    if(hh.debt<=0 && hh.status==='Đã nghiệm thu'){ await doStatus(id,'Hoàn tất',date,'Thu đủ tiền',false,{}); toast('Đã thu đủ – hồ sơ "Hoàn tất"'); }
+    if(hh.debt<=0&&hh.status==='Đã nghiệm thu'){ doStatus(id,'Hoàn tất',date,'Thu đủ tiền',false,{}); toast('Đã thu đủ – hồ sơ "Hoàn tất"'); }
     else toast('Đã ghi thu '+money(amount)+' đ');
   },'Lưu');
 }
-async function delPay(id,i){
-  if(!await ask('Xóa khoản thu này?','Xóa')) return;
-  const h=getHs(id), pays=h.pays.slice(); pays.splice(i,1); await saveRec({...h,pays}); toast('Đã xóa khoản thu');
-}
+async function delPay(id,i){ if(!await ask('Xóa khoản thu này?','Xóa')) return; const h=getHs(id), pays=h.pays.slice(); pays.splice(i,1); saveRec({...h,pays}); toast('Đã xóa khoản thu'); }
 function editDue(id){
   const h=getHs(id);
   openModal('Hạn thanh toán',`<div class="fld"><label>Ngày hạn</label><input type="date" id="dueD" value="${h.due||''}"></div>`,
-    async ()=>{ await saveRec({...h,due:$('#dueD').value}); closeModal(); toast('Đã lưu hạn thanh toán'); },'Lưu');
-}
-async function delHs(id){
-  if(!await ask('Xóa hẳn hồ sơ này? Không khôi phục được.','Xóa')) return;
-  await save('deleteHoSo',{id},()=>{ DB.hs=DB.hs.filter(h=>h.id!==id); }); closeDrawer(); toast('Đã xóa hồ sơ');
+    ()=>{ const due=$('#dueD').value; closeModal(); saveRec({...h,due}); toast('Đã lưu hạn thanh toán'); },'Lưu');
 }
 
-/* ================= FORM TIẾP NHẬN ================= */
-function openHsForm(id){
-  const h=id?getHs(id):{type:'Sửa chữa'};
-  openModal(id?'Sửa thông tin tiếp nhận':'Tiếp nhận yêu cầu mới',`
+/* ---- chi phí ---- */
+function openCostForm(id){
+  openModal('Ghi chi phí',`
+    <div class="row2"><div class="fld"><label>Ngày chi</label><input type="date" id="cDate" value="${today()}"></div>
+      <div class="fld"><label>Loại chi</label><select id="cKind">${COST_KINDS.map(k=>`<option value="${k.k}">${k.i} ${k.k}</option>`).join('')}</select></div></div>
+    <div class="row2"><div class="fld"><label>Số tiền (đ) <span class="req">*</span></label><input id="cAmt" inputmode="numeric" oninput="fmtMoneyInput(this)"></div>
+      <div class="fld"><label>Người chi</label><input id="cPayer" list="dlStaff3" value="${esc(COMPANY_PAYER)}">${dl('dlStaff3',cfg.staff)}</div></div>
+    <div class="fld"><label>Ghi chú</label><input id="cNote" placeholder="VD: gửi board sửa tại tiệm ABC"></div>
+    <div class="hint">Người chi là nhân viên (khác "${COMPANY_PAYER}") = tạm ứng, sẽ nhắc trong "Cần xử lý" tới khi tick "đã hoàn".</div>`,
+  ()=>{
+    const amount=parseNum($('#cAmt').value); if(!amount) return toast('Nhập số tiền',true);
+    const c={date:$('#cDate').value||today(),kind:$('#cKind').value,amount,payer:$('#cPayer').value.trim()||COMPANY_PAYER,refunded:false,note:$('#cNote').value.trim()};
+    const h=getHs(id); closeModal(); saveRec({...h,costs:[...(h.costs||[]),c]}); toast('Đã ghi chi '+money(amount)+' đ');
+  },'Lưu');
+}
+async function delCost(id,i){ if(!await ask('Xóa khoản chi này?','Xóa')) return; const h=getHs(id), costs=h.costs.slice(); costs.splice(i,1); saveRec({...h,costs}); toast('Đã xóa khoản chi'); }
+
+/* ---- thùng rác ---- */
+async function trashHs(id){
+  const h=getHs(id);
+  if(!await ask(`Chuyển hồ sơ <b>${esc(h.ct)}</b> vào thùng rác?<br><span class="mini">Lấy lại được trong 30 ngày. Khách không làm nữa thì nên bấm "Khách từ chối" thay vì xóa.</span>`,'Chuyển vào thùng rác')) return;
+  h.deleted=today(); render(); sync('trashHoSo',{id}); toast('Đã chuyển vào thùng rác');
+}
+function openTrash(){
+  const L=DB.hs.filter(h=>h.deleted).sort((a,b)=>String(b.deleted).localeCompare(String(a.deleted)));
+  openModal('🗑 Thùng rác',L.length?`<div class="hint">Hồ sơ tự xóa hẳn sau 30 ngày.</div>
+    ${L.map(h=>`<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line2);padding:8px 0">
+      <div style="flex:1"><b>${esc(h.ct)}</b><div class="sub">${esc(plain(h.request)).slice(0,60)} · xóa ${fmtD(h.deleted)} · còn ${Math.max(0,30-daysBetween(h.deleted,today()))} ngày</div></div>
+      <button class="btn sm" onclick="restoreHs('${h.id}')">Khôi phục</button><button class="btn sm red" onclick="hardDel('${h.id}')">Xóa hẳn</button></div>`).join('')}`
+    :'<div class="hint">Thùng rác trống.</div>');
+}
+function restoreHs(id){ const h=getHs(id); h.deleted=''; sync('restoreHoSo',{id}); render(); openTrash(); toast('Đã khôi phục'); }
+async function hardDel(id){
+  if(!await ask('Xóa hẳn hồ sơ này? <b>Không khôi phục được.</b>','Xóa hẳn')) return openTrash();
+  DB.hs=DB.hs.filter(h=>h.id!==id); sync('deleteHoSo',{id}); render(); openTrash(); toast('Đã xóa hẳn');
+}
+
+/* ================= FORM TIẾP NHẬN (mới / sửa / nhân bản) ================= */
+function openHsForm(id,copyId){
+  const src=copyId?getHs(copyId):null;
+  const h=id?getHs(id):src?{...src}:{type:'Sửa chữa'};
+  openModal(id?'Sửa thông tin tiếp nhận':src?'Nhân bản hồ sơ':'Tiếp nhận yêu cầu mới',`
+    ${src?`<div class="warn">Tạo hồ sơ mới với ${(src.lines||[]).length} dòng báo giá chép từ hồ sơ "${esc(src.ct)}". Đổi công trình nếu là khách khác.</div>`:''}
     <div class="fld ac"><label>Khách hàng / Công trình <span class="req">*</span></label>
       <input id="fCt" autocomplete="off" value="${esc(h.ct)}" placeholder="Gõ tên, địa chỉ hoặc khu vực…" oninput="acShow()" onfocus="acShow()" onkeydown="acKey(event)">
       <div class="acl" id="acl"></div></div>
@@ -759,30 +950,28 @@ function openHsForm(id){
     <div id="ctMsg"></div>
     <div class="row2"><div class="fld"><label>Người liên hệ</label><input id="fContact" value="${esc(h.contact)}"></div>
       <div class="fld"><label>SĐT</label><input id="fPhone" inputmode="tel" value="${esc(h.phone)}"></div></div>
-    <div class="row2"><div class="fld"><label>Loại BG</label><select id="fType">${TYPES.map(t=>`<option ${h.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
-      <div class="fld"><label>Ngày tiếp nhận</label><input type="date" id="fDate" value="${h.d_nhan||today()}"></div></div>
-    <div class="fld"><label>Nội dung yêu cầu <span class="req">*</span></label><textarea id="fReq" placeholder="VD: UPS bị lỗi, hết bình (2 bình)">${esc(h.request)}</textarea></div>
-    <div class="fld"><label>Ghi chú</label><input id="fNote" value="${esc(h.note)}"></div>`,
-  async ()=>{
+    <div class="row2"><div class="fld"><label>Loại BG</label><select id="fType">${TYPES.map(t=>`<option ${h.type===t.k?'selected':''}>${t.k}</option>`).join('')}</select></div>
+      <div class="fld"><label>Ngày tiếp nhận</label><input type="date" id="fDate" value="${id?(h.d_nhan||today()):today()}"></div></div>
+    <div class="fld"><label>Nội dung yêu cầu <span class="req">*</span></label><textarea id="fReq" placeholder="VD: UPS HƯ MAIN, 2 BÌNH ACQUY">${esc(h.request)}</textarea></div>
+    <div class="fld"><label>Ghi chú</label><input id="fNote" value="${esc(id?h.note:'')}"></div>`,
+  ()=>{
     const ct=$('#fCt').value.trim(), addr=$('#fAddr').value.trim(), req=$('#fReq').value.trim();
     if(!ct) return toast('Nhập tên khách hàng / công trình',true);
     if(!addr) return toast('Công trình phải có địa chỉ',true);
     if(!req) return toast('Nhập nội dung yêu cầu',true);
-    const base=id?{...h}:{lines:[],pays:[],vat:8};
+    const base=id?{...h}:src?{lines:(src.lines||[]).map(l=>({...l})),vat:src.vat,intro:src.intro,terms:src.terms,pays:[],costs:[]}:{lines:[],pays:[],costs:[],vat:8};
     const rec={...base,ct,addr,contact:$('#fContact').value.trim(),phone:$('#fPhone').value.trim(),type:$('#fType').value,
       request:req,note:$('#fNote').value.trim(),d_nhan:$('#fDate').value||today()};
-    const r=await saveRec(rec); closeModal(); toast(id?'Đã lưu':'Đã tiếp nhận');
-    if(!id&&r&&r.id) openDrawer(r.id);
-  }, id?'Lưu':'Tiếp nhận');
+    closeModal(); const r=saveRec(rec,!id); toast(id?'Đã lưu':src?'Đã nhân bản – sửa báo giá rồi bấm Lưu':'Đã tiếp nhận');
+    if(!id) openDrawer(r.id);
+  }, id?'Lưu':src?'Tạo hồ sơ':'Tiếp nhận');
   ctCheck();
 }
 let acIdx=-1, acList=[];
 function acShow(){
-  const v=$('#fCt').value, q=norm(v), box=$('#acl');
-  const words=q.split(' ').filter(Boolean);
+  const v=$('#fCt').value, q=norm(v), box=$('#acl'), words=q.split(' ').filter(Boolean);
   acList=DB.ct.filter(c=>{ const t=norm([c.name,c.addr,c.region].join(' ')); return words.every(w=>t.includes(w)); }).slice(0,40);
-  const exact=DB.ct.some(c=>norm(c.name)===q);
-  acIdx=-1;
+  const exact=DB.ct.some(c=>norm(c.name)===q); acIdx=-1;
   box.innerHTML=acList.map((c,i)=>`<div class="aci" onmousedown="acPick(${i})"><b>${esc(c.name)}</b><small>${esc(c.addr)||'(chưa có địa chỉ)'}${c.region?' · '+esc(c.region):''}</small></div>`).join('')
     +(v.trim()&&!exact?`<div class="aci new" onmousedown="acNew()">+ Công trình mới: "${esc(v.trim())}"</div>`:'');
   box.classList.toggle('on',!!box.innerHTML); ctCheck();
@@ -796,16 +985,14 @@ function acKey(e){
   items.forEach((x,i)=>x.classList.toggle('hi',i===acIdx));
 }
 function acPick(i){
-  const c=acList[i]; $('#fCt').value=c.name; $('#fAddr').value=c.addr||'';
-  $('#fContact').value=c.contact||''; $('#fPhone').value=c.phone||'';
+  const c=acList[i]; $('#fCt').value=c.name; $('#fAddr').value=c.addr||''; $('#fContact').value=c.contact||''; $('#fPhone').value=c.phone||'';
   $('#acl').classList.remove('on'); ctCheck(); (c.addr?$('#fReq'):$('#fAddr')).focus();
 }
 function acNew(){ $('#acl').classList.remove('on'); $('#fAddr').value=''; $('#fContact').value=''; $('#fPhone').value=''; ctCheck(); $('#fAddr').focus(); }
 function ctCheck(){
-  const el=$('#ctMsg'); if(!el) return;
-  const v=$('#fCt').value.trim(), c=DB.ct.find(x=>norm(x.name)===norm(v));
-  el.innerHTML = v&&!c ? '<div class="warn">Công trình mới – nhập địa chỉ, khi lưu sẽ tự thêm vào danh mục Công trình.</div>'
-    : c&&!c.addr ? '<div class="warn">Công trình này trong danh mục chưa có địa chỉ – nhập vào, khi lưu sẽ tự bổ sung.</div>' : '';
+  const el=$('#ctMsg'); if(!el) return; const v=$('#fCt').value.trim(), c=DB.ct.find(x=>norm(x.name)===norm(v));
+  el.innerHTML=v&&!c?'<div class="warn">Công trình mới – nhập địa chỉ, khi lưu sẽ tự thêm vào danh mục Công trình.</div>'
+    :c&&!c.addr?'<div class="warn">Công trình này trong danh mục chưa có địa chỉ – nhập vào, khi lưu sẽ tự bổ sung.</div>':'';
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('.ac')) $('#acl')?.classList.remove('on'); });
 
@@ -818,33 +1005,36 @@ function openCtForm(i){
     <div class="row2"><div class="fld"><label>Người liên hệ</label><input id="cContact" value="${esc(c.contact)}"></div>
       <div class="fld"><label>SĐT</label><input id="cPhone" inputmode="tel" value="${esc(c.phone)}"></div></div>
     <div class="fld"><label>Khu vực</label><input id="cRegion" list="dlReg" value="${esc(c.region)}">${dl('dlReg',[...new Set(DB.ct.map(x=>x.region).filter(Boolean))])}</div>`,
-  async ()=>{
+  ()=>{
     const ct={name:$('#cName').value.trim(),addr:$('#cAddr').value.trim(),contact:$('#cContact').value.trim(),phone:$('#cPhone').value.trim(),region:$('#cRegion').value.trim()};
-    if(!ct.name) return toast('Nhập tên',true);
-    if(!ct.addr) return toast('Công trình phải có địa chỉ',true);
-    if(norm(ct.name)!==norm(old) && DB.ct.some(x=>norm(x.name)===norm(ct.name))) return toast('Tên này đã có trong danh mục',true);
-    await save('saveCT',{ct,oldName:old},()=>{ if(old) Object.assign(DB.ct[i],ct); else DB.ct.push(ct); });
-    closeModal(); toast('Đã lưu công trình');
+    if(!ct.name) return toast('Nhập tên',true); if(!ct.addr) return toast('Công trình phải có địa chỉ',true);
+    if(norm(ct.name)!==norm(old)&&DB.ct.some(x=>norm(x.name)===norm(ct.name))) return toast('Tên này đã có trong danh mục',true);
+    if(old) Object.assign(DB.ct[i],ct); else DB.ct.push(ct);
+    closeModal(); render(); sync('saveCT',{ct,oldName:old}); toast('Đã lưu công trình');
   },'Lưu');
 }
 
-/* ================= MODAL / XÁC NHẬN ================= */
+/* ================= MODAL / XÁC NHẬN / PIN ================= */
 let modalOk=null, modalCancel=null;
-function openModal(title, body, onOk, okText){
+function openModal(title,body,onOk,okText){
   if(modalCancel){ const f=modalCancel; modalCancel=null; f(); }
   modalOk=onOk;
   $('#modal').innerHTML=`<div class="mh">${title}</div><div class="mb">${body}</div>
     <div class="mf"><button class="btn" onclick="closeModal()">Đóng</button>${onOk?`<button class="btn pri" id="mOk">${okText||'OK'}</button>`:''}</div>`;
   if(onOk) $('#mOk').onclick=async()=>{ const b=$('#mOk'); b.disabled=true; try{ await modalOk(); }catch(e){} finally{ b.disabled=false; } };
   $('#mov').classList.add('on'); $('#modal').classList.add('on');
-  setTimeout(()=>{ const f=$('#modal input:not([type=date]):not([type=hidden]),#modal textarea'); if(f&&window.innerWidth>860) f.focus(); },60);
+  setTimeout(()=>{ const f=$('#modal input:not([type=date]):not([type=hidden]):not([type=checkbox]),#modal textarea'); if(f&&window.innerWidth>860) f.focus(); },60);
 }
 function closeModal(){ $('#mov').classList.remove('on'); $('#modal').classList.remove('on'); if(modalCancel){ const f=modalCancel; modalCancel=null; f(); } }
-function ask(msg, okText){
-  return new Promise(res=>{
-    openModal('Xác nhận',`<div>${msg}</div>`,()=>{ modalCancel=null; closeModal(); res(true); },okText||'Đồng ý');
-    modalCancel=()=>res(false);
-  });
+function ask(msg,okText){
+  return new Promise(res=>{ openModal('Xác nhận',`<div>${msg}</div>`,()=>{ modalCancel=null; closeModal(); res(true); },okText||'Đồng ý'); modalCancel=()=>res(false); });
+}
+function askPin(msg){
+  openModal('Nhập mã PIN',`${msg?`<div class="warn">${esc(msg)}</div>`:''}
+    <div class="fld"><label>Mã PIN của app</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••••"
+      onkeydown="if(event.key==='Enter')$('#mOk').click()"><div class="hint">Chỉ cần nhập 1 lần trên mỗi máy / điện thoại.</div></div>`,
+  ()=>{ const v=$('#pinIn').value.trim(); if(!v) return toast('Nhập mã PIN',true); cfg.pin=v; store('hd_pin',v); closeModal(); loadAll(); },'Mở app');
+  setTimeout(()=>$('#pinIn')?.focus(),80);
 }
 
 /* ================= CÀI ĐẶT ================= */
@@ -871,21 +1061,29 @@ function openSettings(){
     closeModal(); loadAll(); toast('Đã lưu cài đặt');
   },'Lưu');
 }
-async function resetDemo(){ if(!await ask('Xóa toàn bộ dữ liệu thử trên máy này?','Xóa')) return; store('hd_demo2',''); loadAll(); }
+async function resetDemo(){ if(!await ask('Xóa toàn bộ dữ liệu thử trên máy này?','Xóa')) return; store('hd_demo3',''); loadAll(); }
 
-/* ================= XUẤT EXCEL (theo cột bảng BM) ================= */
+/* ================= XUẤT EXCEL (CSV) ================= */
+function download(name,head,rows){
+  const csv=[head,...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=name; document.body.appendChild(a); a.click(); a.remove();
+}
 function exportCsv(){
   const head=['STT','Loại BG','Ngày tiếp nhận','Số BG','Số HĐ','Thông tin Khách hàng / Công trình','Địa chỉ','Nội dung','Trạng thái','Giá trị báo giá (VNĐ)','Lý do từ chối',
     'Ngày báo giá','Ngày khách đồng ý','Ngày gửi vật tư','Phiếu xuất kho','Phương thức gửi','Người nhận','Ngày thi công','Người thi công','Ngày nghiệm thu',
-    'Ngày thanh toán','Hình thức thanh toán','Người nhận tiền','Đã thu','Còn nợ','Hạn TT','Ghi chú'];
+    'Ngày thanh toán','Hình thức thanh toán','Người nhận tiền','Đã thu','Còn nợ','Hạn TT','Chi phí','Còn lại (BG - chi)','Ghi chú'];
   const L=filteredHs().slice().reverse();
-  const rows=L.map((h,i)=>{ const p=h.pays||[], last=p[p.length-1]||{};
+  download('Theo_doi_bao_gia_'+today()+'.csv',head,L.map((h,i)=>{ const p=h.pays||[];
     return [i+1,h.type,fmtD(h.d_nhan),h.soBG,h.soHD,h.ct,h.addr,h.request,h.status,h.total,h.reason,fmtD(h.d_baogia),fmtD(h.d_dongy),
       fmtD(h.d_vattu),h.vt_phieu,h.vt_cach,h.vt_nguoinhan,fmtD(h.d_thicong),h.tc_nguoi,fmtD(h.d_nghiemthu),
-      p.map(x=>fmtD(x.date)).join('; '),[...new Set(p.map(x=>x.method))].join('; '),[...new Set(p.map(x=>x.receiver).filter(Boolean))].join('; '),h.paid,h.debt,fmtD(h.due),h.note]; });
-  const csv=[head,...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
-  a.download='Theo_doi_bao_gia_'+today()+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+      p.map(x=>fmtD(x.date)).join('; '),[...new Set(p.map(x=>x.method))].join('; '),[...new Set(p.map(x=>x.receiver).filter(Boolean))].join('; '),
+      h.paid,h.debt,fmtD(h.due),h.cost,h.total-h.cost,h.note]; }));
+}
+function exportCostCsv(){
+  const per=UI.cpMonth, L=allCosts().filter(c=>per==='all'||String(c.date).startsWith(per)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  download('Chi_phi_'+(per==='all'?'tat_ca':per)+'.csv',['Ngày chi','Loại chi','Số tiền','Người chi','Đã hoàn ứng','Khách hàng / Công trình','Số BG','Nội dung hồ sơ','Ghi chú'],
+    L.map(c=>[fmtD(c.date),c.kind,c.amount,c.payer,c.payer&&c.payer!==COMPANY_PAYER?(c.refunded?'x':''):'',c.h.ct,c.h.soBG,plain(c.h.request),c.note]));
 }
 
 /* ================= IN BÁO GIÁ (mẫu HDE) ================= */
@@ -899,13 +1097,15 @@ function docSo(n){
     else if(d){ if(full||t) s.push('linh'); s.push(cs[d]); }
     return s.join(' '); };
   const U=['',' nghìn',' triệu',' tỷ',' nghìn tỷ'], g=[]; while(n>0){ g.push(n%1000); n=Math.floor(n/1000); }
-  const parts=[]; for(let i=g.length-1;i>=0;i--) if(g[i]) parts.push(r3(g[i], i<g.length-1)+U[i]);
+  const parts=[]; for(let i=g.length-1;i>=0;i--) if(g[i]) parts.push(r3(g[i],i<g.length-1)+U[i]);
   const s=parts.join(' '); return s.charAt(0).toUpperCase()+s.slice(1)+' đồng';
 }
-const bold = s => esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
-function printQuote(id){
-  const h=getHs(id), L=h.lines||[];
-  if(!L.length){ toast('Chưa có dòng báo giá',true); return; }
+async function printQuote(id){
+  const h=getHs(id), L=(UI.draft&&UI.draft.id===id)?UI.draft.lines:(h.lines||[]);
+  if(!L.length) return toast('Chưa có dòng báo giá',true);
+  if(UI.draft&&UI.draft.id===id) toast('Đang in bản chưa lưu – nhớ bấm "Lưu báo giá"');
+  const vat=UI.draft&&UI.draft.id===id?UI.draft.vat:h.vat;
+  const sub=L.reduce((s,l)=>s+qtyNum(l.qty)*(Number(l.price)||0),0), va=Math.round(sub*vat/100), tot=sub+va;
   const dBG=h.d_baogia||today(), valid=h.validTo||addDays(dBG,cfg.hieuLuc);
   const terms=(h.terms||cfg.terms).split('\n').map(s=>s.trim()).filter(Boolean);
   $('#print').innerHTML=`<div class="frame"><img class="wm" src="${LOGO}" alt="">
@@ -917,20 +1117,23 @@ function printQuote(id){
     <div class="kh"><span>Khách Hàng</span><span>: <b>${esc(h.ct)}</b></span><span>Địa chỉ</span><span>: ${esc(h.addr)}</span>
       <span>Số Điện Thoại</span><span>: ${h.phone?esc(h.phone):'<b>………………………….</b>'}</span></div>
     <h5>I. <u>NỘI DUNG CÔNG VIỆC</u>:</h5>
-    <div style="margin-left:8mm">1. ${esc(h.intro||INTRO[h.type]||INTRO['Sửa chữa'])}</div>
+    <div style="margin-left:8mm">1. ${md(h.intro||INTRO[h.type]||INTRO['Sửa chữa'])}</div>
     <table><thead><tr><th style="width:9%">STT</th><th>CHI TIẾT</th><th style="width:10%">SL</th><th style="width:17%">ĐƠN GIÁ</th><th style="width:19%">THÀNH TIỀN</th></tr></thead><tbody>
-      ${L.map((l,i)=>`<tr><td class="c">${pad2(i+1)}</td><td>${bold(l.item)}</td><td class="c">${Number.isInteger(qtyNum(l.qty))?pad2(qtyNum(l.qty)):l.qty}</td><td class="r">${money(l.price)}</td><td class="r"><b>${money(qtyNum(l.qty)*l.price)}</b></td></tr>`).join('')}
-      <tr class="red"><td colspan="4" class="c">THÀNH TIỀN:</td><td class="r">${money(h.subtotal)}</td></tr>
-      ${h.vat?`<tr class="red"><td colspan="4" class="c">THUẾ VAT ${pad2(h.vat)}%:</td><td class="r">${money(h.vatAmt)}</td></tr>`:''}
-      <tr class="red"><td colspan="4" class="c">TỔNG CỘNG:</td><td class="r">${money(h.total)}</td></tr>
+      ${L.map((l,i)=>`<tr><td class="c">${pad2(i+1)}</td><td>${md(l.item)}</td><td class="c">${Number.isInteger(qtyNum(l.qty))?pad2(qtyNum(l.qty)):l.qty}</td><td class="r">${money(l.price)}</td><td class="r"><b>${money(qtyNum(l.qty)*l.price)}</b></td></tr>`).join('')}
+      <tr class="red"><td colspan="4" class="c">THÀNH TIỀN:</td><td class="r">${money(sub)}</td></tr>
+      ${vat?`<tr class="red"><td colspan="4" class="c">THUẾ VAT ${pad2(vat)}%:</td><td class="r">${money(va)}</td></tr>`:''}
+      <tr class="red"><td colspan="4" class="c">TỔNG CỘNG:</td><td class="r">${money(tot)}</td></tr>
     </tbody></table>
-    <div class="chu">(Bằng chữ: ${docSo(h.total)}).</div>
+    <div class="chu">(Bằng chữ: ${docSo(tot)}).</div>
     <h5>II. PHƯƠNG THỨC THANH TOÁN:</h5>
-    <ul>${terms.map(t=>`<li style="list-style:'−  '">${bold(t)}</li>`).join('')}</ul>
+    <ul>${terms.map(t=>`<li style="list-style:'−  '">${md(t)}</li>`).join('')}</ul>
     <div style="margin:2mm 0 0 12mm">❖ Chúng tôi rất cảm ơn sự quan tâm của quý khách đối với công ty và mong rằng báo giá này sẽ đáp ứng được yêu cầu của quý khách.</div>
     <div style="margin:1mm 0 0 16mm">Trân trọng kính chào!</div>
     <div class="sign"><div>XÁC NHẬN CỦA KHÁCH HÀNG</div><div>ĐẠI DIỆN CÔNG TY<div class="nm">${esc(cfg.signName)}</div><div class="ph">${esc(cfg.signPhone)}</div></div></div>
   </div>`;
+  // đợi logo nạp xong rồi mới in (trước đây in ngay nên logo bị trống)
+  await Promise.all([...document.querySelectorAll('#print img')].map(im=>im.decode?im.decode().catch(()=>{}):Promise.resolve()));
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   try{ window.print(); }catch(e){ toast('Trình duyệt chặn in – mở app từ GitHub Pages để in',true); }
 }
 
