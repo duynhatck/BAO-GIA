@@ -1514,10 +1514,13 @@ function openCT(k) {
       <div class="fld"><label>Khu vực</label><input id="cReg" list="regs2" value="${esc(c.region || '')}"><datalist id="regs2">${regionList().map(r => `<option value="${esc(r)}">`).join('')}</datalist></div></div>
     <div class="row2"><div class="fld"><label>Nhóm</label><select id="cGrp"><option ${c.group === 'CÓ HĐBT' ? 'selected' : ''}>CÓ HĐBT</option><option ${c.group !== 'CÓ HĐBT' ? 'selected' : ''}>KHÔNG KÝ HĐBT</option></select></div>
       <div class="fld"><label>Chu kỳ bảo trì</label><select id="cCyc"><option value="">Tự nhận theo lịch (${cycleOf(c)} tháng)</option><option value="1" ${+c.cycle === 1 ? 'selected' : ''}>1 tháng / lần</option><option value="2" ${+c.cycle === 2 ? 'selected' : ''}>2 tháng / lần</option></select></div></div>
-    <div class="hint">Loại HĐ: <b>${esc(c.loai || '—')}</b> · hết hạn ${fmtD(c.han) || '—'} (app Báo giá tự cập nhật khi ký / gia hạn).</div>
+    <div class="row2"><div class="fld"><label>Loại HĐ</label><select id="cLoai">${[['', '— không có HĐ —'], ['BẢO TRÌ', 'BẢO TRÌ'], ['BẢO HÀNH', 'BẢO HÀNH']].map(([v, t]) => `<option value="${v}" ${String(c.loai || '').toUpperCase().trim() === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="fld"><label>Ngày hết hạn HĐ</label><input id="cHan" type="date" value="${esc(isoDate(c.han) || '')}"></div></div>
+    <div class="hint">Quá ngày hết hạn app tự hiện <b>HẾT HẠN</b>. Khi khách ký / gia hạn qua app Báo giá thì 2 ô này tự cập nhật, chỉ sửa tay khi cần.</div>
     ${hist.length ? `<div class="sec"><h4>Lần đi gần đây</h4>${hist.map(r => `<div class="brk"><span>${fmtD(r.date)} · ${esc(r.nv)}</span><span>${esc(r.kind)}: ${esc(r.job)}</span></div>`).join('')}</div>` : ''}`,
   async () => {
-    const ct = { name: $('#cName').value.trim(), addr: $('#cAddr').value.trim(), phone: $('#cPhone').value.trim(), region: $('#cReg').value.trim().toUpperCase(), group: $('#cGrp').value, cycle: $('#cCyc').value };
+    const ct = { name: $('#cName').value.trim(), addr: $('#cAddr').value.trim(), phone: $('#cPhone').value.trim(), region: $('#cReg').value.trim().toUpperCase(), group: $('#cGrp').value, cycle: $('#cCyc').value,
+      loai: $('#cLoai').value || ' ', han: $('#cHan').value || ' ' };   // ' ' = xoá trắng ô trên Sheet
     if (!ct.name) return toast('Nhập tên', true);
     closeModal(); busy(true);
     try { const j = await call('thSaveCT', { ct, oldKey: k }); applyData(j); recompute(); toast('Đã lưu công trình'); } catch (e) { toast('Lỗi: ' + e.message, true); }
