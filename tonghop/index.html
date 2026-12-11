@@ -1537,9 +1537,9 @@ function viewNvNew() {
       <div class="nvact"><button class="btn sm pri" onclick="nvSave(${i})">✅ Lưu vào danh sách</button><button class="btn sm" onclick="nvMerge(${i})">🔗 Gộp vào…</button><button class="btn sm" onclick="nvOther(${i})" title="Nơi làm khác (xưởng, văn phòng…) – giữ bên app NV, không vào danh sách">Không phải CT</button><button class="btn sm red" onclick="nvDrop(${i})" title="Xoá khỏi app NV">✖</button></div></div>`).join('')}
     <div class="hint">✅ Lưu = vào CONG_TRINH (BẢO HÀNH). 🔗 Gộp = nhân viên ghi tên khác của 1 công trình đã có, viết tắt của NV tự chuyển sang tên đúng. Sau mỗi thao tác app tự gửi lại DSBT cho app nhân viên.</div></div>`;
 }
-const pushMsg = p => p ? `Đã gửi ${p.sent} công trình cho app NV${p.renamed ? ` · đổi tên ${p.renamed}` : ''}${p.orphan ? ` · ${p.orphan} viết tắt NV cần chọn lại` : ''}` : 'Đã gửi';
+const pushMsg = p => p ? `Đã gửi ${p.sent} công trình${p.lich != null ? ` + ${p.lich} ô lịch X` : ''} cho app NV${p.renamed ? ` · đổi tên ${p.renamed}` : ''}${p.orphan ? ` · ${p.orphan} viết tắt NV cần chọn lại` : ''}` : 'Đã gửi';
 async function pushNV() {
-  if (!await ask('Gửi danh sách công trình (tên, địa chỉ, SĐT – tất cả, kể cả hết hạn) sang app nhân viên?<div class="hint">Chỉ chép 1 chiều Sheet chính → Sheet nhân viên. Công trình nhân viên tự thêm chưa duyệt vẫn được giữ.</div>', '📤 Gửi')) return;
+  if (!await ask('Gửi danh sách công trình (tên, địa chỉ, SĐT – tất cả, kể cả hết hạn) và lịch X tháng này + 2 tháng tới sang app nhân viên?<div class="hint">Chỉ chép 1 chiều Sheet chính → Sheet nhân viên. Công trình nhân viên tự thêm chưa duyệt vẫn được giữ.</div>', '📤 Gửi')) return;
   busy(true);
   try { const j = await call('thPushNV', {}); toast(pushMsg(j.push)); if (j.ct) { applyData(j); recompute(); } }
   catch (e) { toast('Lỗi: ' + e.message, true); }
