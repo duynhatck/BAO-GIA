@@ -901,7 +901,8 @@ async function loadAll() {
     if (e.pin) { render(); return askPin(e.message); }
     toast('Không tải được dữ liệu: ' + e.message, true);
   }
-  if (M) recompute();
+  // máy mới / máy khác: tháng chưa có bản nháp thì dựng lại từ dữ liệu đã chốt trên Sheet
+  if (M && !M.files.length && !M.extra.length) openMonth(M.ym); else if (M) recompute();
   render();
 }
 
@@ -987,13 +988,34 @@ const isLeave = k => k === 'P' || k === 'L';
 /* ================= THÁNG ĐANG TỔNG HỢP ================= */
 // M = {ym, files:[{id,fname,nv,rows:[{id,raw,site,job,ot,xr}]}], edits:{rowId:{kind,ctKey,day,ot,del,site,job}}, extra:[rows thêm tay], newCT:[...], cc:{nv:{d:val}}}
 let M = null;
-const thisMonth = () => { const d = new Date(); if (d.getDate() < 20) d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
+// mặc định: trước ngày 20 mở tháng trước (để tổng hợp); tháng trước đã chốt rồi thì mở tháng này
+const thisMonth = () => { const d = new Date(); const cur = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; if (d.getDate() >= 20) return cur; const prev = ymAdd(cur, -1); return DB.closed[prev] ? cur : prev; };
 function draftKey(ym) { return 'th_draft_' + ym; }
 function openMonth(ym) {
   let d = null; try { d = JSON.parse(store(draftKey(ym)) || 'null'); } catch (e) { }
-  M = d || { ym, files: [], edits: {}, extra: [], newCT: [], cc: {} };
+  M = d || fromServer(ym) || { ym, files: [], edits: {}, extra: [], newCT: [], cc: {} };
   M.ym = ym; M.newCT = M.newCT || []; M.cc = M.cc || {}; M.extra = M.extra || [];
   buildIndex(); recompute();
+}
+// dựng lại tháng đã chốt từ NHAT_KY + CHAM_CONG trên Sheet (mỗi nhân viên 1 "file" ảo, giữ đúng loại việc + công trình đã chọn)
+const KIND_BY_T = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [v.t, k]));
+function fromServer(ym) {
+  const nk = (DB.nk || []).filter(r => r.month === ym);
+  if (!nk.length) return null;
+  const files = {}, edits = {};
+  nk.forEach((r, i) => {
+    const id = 's' + i, nv = r.nv || '';
+    const f = files[nv] = files[nv] || { id: 'srv_' + Object.keys(files).length, fname: 'Đã chốt trên Sheet – ' + (nv || '?'), nv, rows: [], srv: true };
+    f.rows.push({ id, raw: '', site: r.raw || r.ct || '', job: r.job || '', ot: r.ot || '', day: +String(r.date).slice(8, 10) || null });
+    const kind = KIND_BY_T[r.kind]; const e = {};
+    if (kind) e.kind = kind;
+    if (r.ct) { const ns = String(r.ct).split(' + '), as = String(r.addr || '').split(' || '); const ks = ns.map((n, j) => keyOf(n, as[j] || '')).filter(k => ctBy(k)); if (ks.length) e.ctKey = ks.join('||'); }
+    else if (kind && needCT(kind) === false && !isLeave(kind) && kind !== 'VH' && kind !== 'XUONG') e.ctKey = '-';
+    edits[id] = e;
+  });
+  const cc = {};
+  (DB.cc || []).filter(r => String(r.month).slice(0, 7) === ym).forEach(r => { const o = {}; String(r.days || '').split(',').forEach((v, j) => { o[j + 1] = v; }); cc[r.nv] = o; });
+  return { ym, files: Object.values(files), edits, extra: [], newCT: [], cc, fromServer: true };
 }
 function saveDraft() { if (M) store(draftKey(M.ym), JSON.stringify({ ...M, R: undefined })); }
 function saveAlias(text, val) { DB.alias[siteKey(text)] = val; const loc = JSON.parse(store('th_alias') || '{}'); loc[siteKey(text)] = val; store('th_alias', JSON.stringify(loc)); }
