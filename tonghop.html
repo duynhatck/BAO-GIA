@@ -246,6 +246,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .nvnew{border-color:rgba(52,211,153,.45)!important}.nvnew .cnt{font-style:normal;background:#10b981;color:#fff;border-radius:9px;padding:0 7px;margin-left:6px;font-size:12px}
 .nvrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2);flex-wrap:wrap}.nvrow:last-of-type{border-bottom:0}
+.fchip.srv{border-color:rgba(16,185,129,.45);background:#f0fdf6}.fchip.srv .tag{font-size:12px;color:#0f7a43;background:#dff3e7;border-radius:8px;padding:2px 8px;white-space:nowrap}
 .nvact{display:flex;gap:6px;flex-wrap:wrap}.nvbtn{border-color:rgba(52,211,153,.5)}
 .brk{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line2);font-size:13.5px}
 .tag{font-size:11.5px;background:var(--line2);border-radius:6px;padding:1px 6px;color:var(--ink2);margin-left:4px}
@@ -993,6 +994,8 @@ const thisMonth = () => { const d = new Date(); const cur = `${d.getFullYear()}-
 function draftKey(ym) { return 'th_draft_' + ym; }
 function openMonth(ym) {
   let d = null; try { d = JSON.parse(store(draftKey(ym)) || 'null'); } catch (e) { }
+  // tháng đã chốt: bản nháp không có file thật nạp thêm (chỉ là bản xem từ Sheet, hoặc đã lỡ bấm ✕) -> bỏ, đọc lại từ Sheet
+  if (d && DB.closed[ym] && !(d.files || []).some(f => !f.srv) && !(d.extra || []).length) { d = null; store(draftKey(ym), ''); }
   M = d || fromServer(ym) || { ym, files: [], edits: {}, extra: [], newCT: [], cc: {} };
   M.ym = ym; M.newCT = M.newCT || []; M.cc = M.cc || {}; M.extra = M.extra || [];
   buildIndex(); recompute();
@@ -1214,8 +1217,10 @@ function viewFiles() {
       <input type="file" accept=".xlsx" multiple onchange="loadFiles(this.files);this.value=''">
       <b>Kéo 3 file Excel của nhân viên vào đây</b><span>hoặc bấm để chọn · đọc sheet "NHAT KY BAO TRI" · file nạp lại sẽ thay file cũ cùng nhân viên</span>
     </label>
+    ${DB.closed[M.ym] && fs.some(f => f.srv) ? `<div class="hint">☁ Tháng ${ymTxt(M.ym)} đã chốt – số liệu đọc từ Google Sheet, máy nào mở cũng thấy giống nhau. Chỉ nạp lại file khi cần sửa, rồi bấm Chốt lại.</div>` : ''}
     ${fs.length ? `<div class="files">${fs.map(f => {
       const rows = M.R.rows.filter(r => r.src === f.id), fixes = rows.filter(r => r.fix).length;
+      if (f.srv) return `<div class="fchip srv"><div><b>☁ ${esc(f.nv || '?')}</b><div class="sub">${rows.length} dòng · đã lưu trên Google Sheet</div></div><span class="tag">chỉ xem</span></div>`;
       return `<div class="fchip"><div><b>${esc(f.fname)}</b><div class="sub">${rows.length} dòng${fixes ? ` · <span class="warnt">${fixes} ngày đã tự sửa</span>` : ''}</div></div>
         <select onchange="setFileNV('${f.id}',this.value)">${['', ...cfg.staff.map(s => s.name)].map(n => `<option ${n === f.nv ? 'selected' : ''} value="${esc(n)}">${n ? esc(n) : '— chọn nhân viên —'}</option>`).join('')}</select>
         <button class="x" title="Bỏ file" onclick="removeFile('${f.id}')">✕</button></div>`;
