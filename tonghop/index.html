@@ -852,7 +852,7 @@ function demoSeed() {
     Object.entries(sc).forEach(([m, v]) => lich.push({ ct: name, addr: c ? c.addr : '', month: m, v: /^x$/i.test(v) ? '' : v, x: 'x' }));
   });
   return { ct: DEMO.ct.map(c => ({ ...c, cycle: '' })), lich, nk: [], cc: [], alias: [], closed: [],
-    nvNew: [{ name: 'NHÀ TRỌ BÀ SÁU', addr: 'Q12', phone: '0909111222', by: 'PHAN PHÚC THẮNG', at: '05/12/2026 09:10' }, { name: 'CÔ TÍNH', addr: 'Khang Điền', phone: '', by: 'NGUYỄN DUY NHẤT', at: '03/12/2026 16:40' }] };
+    nvNew: [{ src: 'VT', name: 'CTY ABC (sửa gấp)', addr: 'Q7', phone: '', by: 'Lệnh vật tư', at: '2026-12-14', n: 1 }, { name: 'NHÀ TRỌ BÀ SÁU', addr: 'Q12', phone: '0909111222', by: 'PHAN PHÚC THẮNG', at: '05/12/2026 09:10' }, { name: 'CÔ TÍNH', addr: 'Khang Điền', phone: '', by: 'NGUYỄN DUY NHẤT', at: '03/12/2026 16:40' }] };
 }
 function demoLoad() { try { const s = store(DEMO_KEY); return s ? JSON.parse(s) : demoSeed(); } catch (e) { return demoSeed(); } }
 function demoSave(d) { store(DEMO_KEY, JSON.stringify(d)); }
@@ -884,7 +884,7 @@ function demoAction(p) {
     upLich(p.lich || []);
     d.closed = d.closed.filter(r => r.month !== p.month).concat([{ month: p.month, time: today() }]);
   }
-  if (p.action === 'thNvCT') {
+  if (p.action === 'thNvCT' || p.action === 'thVtCT') {
     d.nvNew = (d.nvNew || []).filter(x => x.name !== p.name);
     if (p.op === 'save') upCT([{ loai: 'BẢO HÀNH', group: 'CÓ HĐBT', ...p.ct }]);
   }
@@ -1458,7 +1458,8 @@ async function closeMonth() {
     <li>${p.nk.length} dòng nhật ký, chấm công ${p.cc.length} nhân viên</li>
     <li>Cập nhật ngày đi cho ${p.lich.length - p.plan} công trình${p.plan ? `, thêm <b>${p.plan}</b> lịch X các tháng tới (theo chu kỳ HĐ bảo trì)` : ''}</li>
     ${p.newCT.length ? `<li>Thêm ${p.newCT.length} công trình mới (BẢO HÀNH)</li>` : ''}
-    <li>HĐ bảo trì <i>thu theo lần</i> có đi trong tháng → tự ghi lần BT bên app Báo giá</li></ul>
+    </ul>
+    ${(DB.nvNew || []).length ? `<div class="warn">Còn <b>${DB.nvNew.length}</b> công trình mới (từ app NV / lệnh vật tư) chưa duyệt – xem khung 🆕 ở trên, lưu vào danh sách hoặc bỏ qua. Vẫn chốt được.</div>` : ''}
     ${DB.closed[M.ym] ? '<div class="warn">Tháng này đã chốt rồi – chốt lại sẽ ghi đè số liệu cũ của tháng.</div>' : ''}`, 'Chốt tháng');
   if (!ok) return;
   busy(true, 'Đang ghi lên Google Sheet…');
@@ -1562,9 +1563,9 @@ function openCT(k) {
 // NV gặp công trình mới trước, thêm bên app NV -> kế toán duyệt ở đây. Mọi thao tác xong đều tự gửi lại DSBT cho app NV.
 function viewNvNew() {
   const L = DB.nvNew || []; if (!L.length) return '';
-  return `<div class="sec nvnew"><h4><span>🆕 Công trình nhân viên thêm – chờ kế toán duyệt <i class="cnt">${L.length}</i></span><button class="btn sm" onclick="pushNV()">📤 Gửi DSBT cho app NV</button></h4>
-    ${L.map((c, i) => `<div class="nvrow"><div class="nvinfo"><b>${esc(c.name)}</b><div class="sub">${esc(c.addr || '— chưa có địa chỉ —')}${c.phone ? ' · ☎ ' + esc(c.phone) : ''}</div><div class="sub">${esc(c.by || 'app NV')}${c.at ? ' · ' + esc(c.at) : ''}</div></div>
-      <div class="nvact"><button class="btn sm pri" onclick="nvSave(${i})">✅ Lưu vào danh sách</button><button class="btn sm" onclick="nvMerge(${i})">🔗 Gộp vào…</button><button class="btn sm" onclick="nvOther(${i})" title="Nơi làm khác (xưởng, văn phòng…) – giữ bên app NV, không vào danh sách">Không phải CT</button><button class="btn sm red" onclick="nvDrop(${i})" title="Xoá khỏi app NV">✖</button></div></div>`).join('')}
+  return `<div class="sec nvnew"><h4><span>🆕 Công trình mới – chờ kế toán duyệt <i class="cnt">${L.length}</i></span><button class="btn sm" onclick="pushNV()">📤 Gửi DSBT cho app NV</button></h4>
+    ${L.map((c, i) => `<div class="nvrow"><div class="nvinfo"><b>${esc(c.name)}</b><div class="sub">${esc(c.addr || '— chưa có địa chỉ —')}${c.phone ? ' · ☎ ' + esc(c.phone) : ''}</div><div class="sub">${c.src === 'VT' ? `📦 từ lệnh vật tư (${c.n || 1} lệnh)${c.at ? ' · ' + esc(fmtD(c.at)) : ''}` : `👷 app NV · ${esc(c.by || '')}${c.at ? ' · ' + esc(c.at) : ''}`}</div></div>
+      <div class="nvact"><button class="btn sm pri" onclick="nvSave(${i})">✅ Lưu vào danh sách</button><button class="btn sm" onclick="nvMerge(${i})">🔗 Gộp vào…</button><button class="btn sm" onclick="nvOther(${i})" title="Nơi làm khác (xưởng, văn phòng…) – giữ bên app NV, không vào danh sách">Không phải CT</button><button class="btn sm red" onclick="nvDrop(${i})" title="${c.src === 'VT' ? 'Bỏ qua' : 'Xoá khỏi app NV'}" ${c.src === 'VT' ? 'style="display:none"' : ''}>✖</button></div></div>`).join('')}
     <div class="hint">✅ Lưu = vào CONG_TRINH (BẢO HÀNH). 🔗 Gộp = nhân viên ghi tên khác của 1 công trình đã có, viết tắt của NV tự chuyển sang tên đúng. Sau mỗi thao tác app tự gửi lại DSBT cho app nhân viên.</div></div>`;
 }
 const pushMsg = p => p ? `Đã gửi ${p.sent} công trình${p.lich != null ? ` + ${p.lich} ô lịch X` : ''} cho app NV${p.renamed ? ` · đổi tên ${p.renamed}` : ''}${p.orphan ? ` · ${p.orphan} viết tắt NV cần chọn lại` : ''}` : 'Đã gửi';
@@ -1577,7 +1578,7 @@ async function pushNV() {
 }
 async function nvDo(data, msg) {
   busy(true);
-  try { const j = await call('thNvCT', data); applyData(j); recompute(); toast(msg + ' · ' + pushMsg(j.push)); } catch (e) { toast('Lỗi: ' + e.message, true); }
+  try { const j = await call(data.src === 'VT' ? 'thVtCT' : 'thNvCT', data); applyData(j); recompute(); toast(msg + ' · ' + pushMsg(j.push)); } catch (e) { toast('Lỗi: ' + e.message, true); }
   busy(false); render();
 }
 function nvSave(i) {
@@ -1588,12 +1589,16 @@ function nvSave(i) {
     <div class="fld"><label>Địa chỉ <span class="req">*</span></label><input id="nAddr" value="${esc(c.addr || '')}"></div>
     <div class="row2"><div class="fld"><label>SĐT</label><input id="nPhone" inputmode="tel" value="${esc(c.phone || '')}"></div>
       <div class="fld"><label>Khu vực</label><input id="nReg" list="regs" placeholder="vd: THỦ ĐỨC"><datalist id="regs">${regionList().map(r => `<option value="${esc(r)}">`).join('')}</datalist></div></div>
-    <div class="hint">Lưu vào CONG_TRINH, loại HĐ = BẢO HÀNH. Đổi tên ở đây thì viết tắt của nhân viên tự chuyển theo.</div>`,
+    ${c.src === 'VT' ? `<div class="row2"><div class="fld"><label>Nhóm</label><select id="nGrp"><option>KHÔNG KÝ HĐBT</option><option>CÓ HĐBT</option></select></div>
+      <div class="fld"><label>Loại HĐ</label><select id="nLoai"><option value="">— không có HĐ —</option><option>BẢO HÀNH</option><option>BẢO TRÌ</option></select></div></div>
+      <div class="hint">Công trình gõ mới ở lệnh giao vật tư (app Báo giá). Lưu xong lệnh vật tư tự đổi theo tên này.</div>`
+      : `<div class="hint">Lưu vào CONG_TRINH, loại HĐ = BẢO HÀNH. Đổi tên ở đây thì viết tắt của nhân viên tự chuyển theo.</div>`}`,
   async () => {
     const ct = { name: $('#nName').value.trim(), addr: $('#nAddr').value.trim(), phone: $('#nPhone').value.trim(), region: $('#nReg').value.trim().toUpperCase() };
+    if ($('#nGrp')) { ct.group = $('#nGrp').value; ct.loai = $('#nLoai').value; }
     if (!ct.name) return toast('Nhập tên công trình', true); if (!ct.addr) return toast('Nhập địa chỉ', true);
     if (ctBy(keyOf(ct.name, ct.addr))) return toast('Đã có công trình này – dùng 🔗 Gộp vào…', true);
-    closeModal(); await nvDo({ op: 'save', name: c.name, ct }, 'Đã lưu “' + ct.name + '”');
+    closeModal(); await nvDo({ src: c.src, op: 'save', name: c.name, ct }, 'Đã lưu “' + ct.name + '”');
   }, '✅ Lưu');
 }
 function nvMerge(i) {
@@ -1607,13 +1612,13 @@ function nvMerge(i) {
   async () => {
     const into = $('#mInto').value.trim();
     if (!DB.ct.some(x => x.name === into)) return toast('Chọn đúng 1 công trình trong danh sách', true);
-    closeModal(); await nvDo({ op: 'merge', name: c.name, into }, 'Đã gộp vào “' + into + '”');
+    closeModal(); await nvDo({ src: c.src, op: 'merge', name: c.name, into }, 'Đã gộp vào “' + into + '”');
   }, '🔗 Gộp');
 }
 async function nvOther(i) {
   const c = DB.nvNew[i];
-  if (!await ask(`“${esc(c.name)}” không phải công trình (nơi làm khác)?<div class="hint">Vẫn giữ bên app NV để nhân viên ghi, nhưng không vào danh sách công trình và không hiện ở đây nữa.</div>`, 'Đúng')) return;
-  await nvDo({ op: 'other', name: c.name }, 'Đã đánh dấu nơi làm khác');
+  if (!await ask(`“${esc(c.name)}” không phải công trình${c.src === 'VT' ? '' : ' (nơi làm khác)'}?<div class="hint">${c.src === 'VT' ? 'Lệnh vật tư vẫn giữ tên này, chỉ không hỏi duyệt nữa.' : 'Vẫn giữ bên app NV để nhân viên ghi, nhưng không vào danh sách công trình và không hiện ở đây nữa.'}</div>`, 'Đúng')) return;
+  await nvDo({ src: c.src, op: 'other', name: c.name }, 'Đã đánh dấu không phải công trình');
 }
 async function nvDrop(i) {
   const c = DB.nvNew[i];
