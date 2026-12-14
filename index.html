@@ -357,6 +357,8 @@ tr.row td:first-child{box-shadow:inset 4px 0 0 var(--tc,transparent)}
 @media (max-width:1000px){.cvgrid{grid-template-columns:1fr}.cvprev #cvPrev{transform:scale(.45);height:calc(297mm*.45)}}
 @media (max-width:560px){.newgrid{grid-template-columns:1fr}.cvf{grid-template-columns:1fr}}
 .linkbtn{background:none;border:0;color:var(--ink3);font-size:13px;text-decoration:underline;padding:6px}
+.paidtag{color:#0f7a43;font-weight:700;white-space:nowrap}
+.todo .it>button{align-self:center;white-space:nowrap;flex:0 0 auto;min-height:34px;padding:0 12px}
 </style>
 </head>
 <body>
@@ -694,8 +696,9 @@ function todoList(){
       const done=new Set((h.kys||[]).map(k=>k.month)), now=ym(today());
       const miss=schedMonths(h).filter(m=>m<now&&!done.has(m));
       if(miss.length) out.push({h,w:50+miss.length,txt:`Lịch BT ${miss.map(ymTxt).join(', ')} chưa ghi lần bảo trì`});
-      const unsent=(h.kys||[]).filter(k=>!k.sent);
-      if(unsent.length) out.push({h,w:60,txt:`Đã bảo trì ${unsent.map(k=>ymTxt(k.month)).join(', ')} – cần gửi đề nghị thanh toán`,red:1});
+      // mỗi lần bảo trì chưa thu = 1 dòng, bấm "Đã nhận đủ" ngay tại đây
+      (h.kys||[]).forEach((k,i)=>{ if(k.paid) return;
+        out.push({h,ky:i,w:k.sent?55:60,red:!k.sent,txt:`ĐNTT phí BT tháng ${ymTxt(k.month)} · ${money(k.amount)} đ · ${k.sent?'đã gửi '+fmtD(k.sent)+', chờ khách trả':'chưa gửi đề nghị thanh toán'}`}); });
     }
   });
   const ex=expiring();
@@ -713,7 +716,7 @@ function todoHtml(){
   const open=store('hd_todo_open')!=='0';
   return `<details class="todo" ${open?'open':''} ontoggle="store('hd_todo_open',this.open?'1':'0')"><summary>⚑ Cần xử lý <span class="n">${L.length+(adv.length?1:0)+holders.length}</span><span class="sp"></span><span class="mini">bấm để ${open?'thu gọn':'mở'}</span></summary>
     ${L.slice(0,10).map(x=>x.ct?`<div class="it" onclick="setTab('ct')"><div><b>${esc(x.ct.name)}</b> <span class="mini">· ${esc(x.ct.addr)}</span><div class="why">${esc(x.txt)}</div></div><span class="mini">Công trình →</span></div>`
-      :`<div class="it" onclick="openDrawer('${x.h.id}')"><div><b>${esc(x.h.ct)}</b> <span class="mini">· ${esc(plain(x.h.request)).slice(0,50)}</span><div class="why ${x.red?'red':''}">${esc(x.txt)}</div></div><span class="pill c-${stOf(x.h.status).c}">${esc(stOf(x.h.status).s)}</span></div>`).join('')}
+      :`<div class="it" onclick="openDrawer('${x.h.id}')"><div><b>${esc(x.h.ct)}</b> <span class="mini">· ${esc(plain(x.h.request)).slice(0,50)}</span><div class="why ${x.red?'red':''}">${esc(x.txt)}</div></div>${x.ky!=null?`<button class="btn sm pri" onclick="event.stopPropagation();kyPaidForm('${x.h.id}',${x.ky})">💵 Đã nhận đủ</button>`:`<span class="pill c-${stOf(x.h.status).c}">${esc(stOf(x.h.status).s)}</span>`}</div>`).join('')}
     ${L.length>10?`<div class="it mini">… và ${L.length-10} việc khác</div>`:''}
     ${holders.map(r=>`<div class="it" onclick="UI.tcView='thu';UI.tcMonth='all';setTab('tc')"><div><b>${esc(r)} đang giữ tiền chưa nộp</b><div class="why red">${money(hold[r])} đ · tick "đã nộp" khi kế toán nhận</div></div><span class="mini">Thu – Chi →</span></div>`).join('')}
     ${adv.length?`<div class="it" onclick="UI.tcView='chi';UI.tcMonth='all';setTab('tc')"><div><b>Tạm ứng chưa hoàn</b><div class="why">${adv.length} khoản · ${money(advSum)} đ nhân viên đã chi trước</div></div><span class="mini">Thu – Chi →</span></div>`:''}
@@ -1031,15 +1034,17 @@ function btMakeLine(){
 function kySection(h){
   const kys=(h.kys||[]).slice().sort((a,b)=>String(a.month).localeCompare(String(b.month)));
   return `<div class="sec"><h4>Các lần bảo trì (thu theo lần) <button class="btn sm" onclick="openKyForm('${h.id}')">+ Ghi lần bảo trì</button></h4>
-    ${kys.length?`<table class="ql"><thead><tr><th>Tháng</th><th>Ngày BT</th><th>Đề nghị thanh toán</th><th class="num">Số tiền</th><th></th></tr></thead><tbody>
+    ${kys.length?`<table class="ql"><thead><tr><th>Tháng</th><th>Ngày BT</th><th>Đề nghị thanh toán</th><th class="num">Số tiền</th><th>Thu tiền</th><th></th></tr></thead><tbody>
       ${kys.map(k=>{ const i=h.kys.indexOf(k); return `<tr><td><b>${ymTxt(k.month)}</b></td><td>${fmtD(k.date)}</td>
-        <td>${k.sent?`<span class="zero">đã gửi ${fmtD(k.sent)}</span> <button class="x" title="Bỏ đánh dấu" onclick="kySent('${h.id}',${i},false)">↺</button>`
-          :`<button class="btn sm" onclick="kySent('${h.id}',${i},true)">Đánh dấu đã gửi</button> <button class="btn sm printbtn" onclick="openCvForm({hsId:'${h.id}',kind:'de_nghi_tt',thang:'${k.month}',amount:${Number(k.amount)||0}})">📄 Đề nghị TT</button>`}</td>
-        <td class="num">${money(k.amount)}</td><td><button class="x" onclick="delKy('${h.id}',${i})">×</button></td></tr>`; }).join('')}
+        <td><button class="btn sm printbtn" onclick="openCvForm({hsId:'${h.id}',kind:'dntt_bt',thang:'${k.month}',ngay:'${k.date||''}',amount:${Number(k.amount)||0}})">📄 ĐNTT</button>
+          ${k.sent?`<span class="zero">đã gửi ${fmtD(k.sent)}</span> <button class="x" title="Bỏ đánh dấu" onclick="kySent('${h.id}',${i},false)">↺</button>`:`<button class="btn sm" onclick="kySent('${h.id}',${i},true)">Đã gửi</button>`}</td>
+        <td class="num">${money(k.amount)}</td>
+        <td>${k.paid?`<span class="paidtag">✅ đã thu ${fmtD(k.paid)}</span> <button class="x" title="Bỏ – chưa thu" onclick="kyUnpaid('${h.id}',${i})">↺</button>`:`<button class="btn sm pri" onclick="kyPaidForm('${h.id}',${i})">💵 Đã nhận đủ</button>`}</td>
+        <td><button class="x" onclick="delKy('${h.id}',${i})">×</button></td></tr>`; }).join('')}
     </tbody></table>`:'<div class="hint">Chưa ghi lần bảo trì nào. Cuối tháng, tháng nào nhân viên có đi bảo trì thì bấm "+ Ghi lần bảo trì".</div>'}
   </div>`;
 }
-function openKyForm(id){
+function openKyForm(id,thenPrint){
   const h=getHs(id), done=new Set((h.kys||[]).map(k=>k.month));
   const next=schedMonths(h).find(m=>!done.has(m)&&m<=ym(today()))||ym(today());
   openModal('Ghi lần bảo trì',`
@@ -1052,11 +1057,36 @@ function openKyForm(id){
     const month=$('#kMonth').value, amount=parseNum($('#kAmt').value);
     if(!month) return toast('Chọn tháng',true); if(!amount) return toast('Nhập số tiền',true);
     if((h.kys||[]).some(k=>k.month===month)) return toast('Tháng này đã ghi rồi',true);
-    closeModal(); saveRec({...h,kys:[...(h.kys||[]),{month,date:$('#kDate').value||today(),amount,sent:'',note:$('#kNote').value.trim()}]});
+    const date=$('#kDate').value||today();
+    closeModal(); saveRec({...h,kys:[...(h.kys||[]),{month,date,amount,sent:'',paid:'',note:$('#kNote').value.trim()}]});
     toast('Đã ghi lần bảo trì '+ymTxt(month));
-  },'Lưu');
+    if(thenPrint) openCvForm({hsId:id,kind:'dntt_bt',thang:month,ngay:date,amount});
+  },thenPrint?'Lưu & soạn ĐNTT':'Lưu');
 }
 function kySent(id,i,on){ const h=getHs(id); saveRec({...h,kys:h.kys.map((k,j)=>j===i?{...k,sent:on?today():''}:k)}); toast(on?'Đã đánh dấu gửi đề nghị thanh toán':'Đã bỏ đánh dấu'); }
+// thu đủ 1 lần bảo trì: ghi 1 khoản thu (công nợ tự trừ) + đánh dấu lần đó đã thu → app Tổng hợp hiện "₫" ở ô X
+const kyNote = k => 'Phí BT tháng '+ymTxt(k.month);
+function kyPaidForm(id,i){
+  const h=getHs(id), k=h.kys[i];
+  openModal('💵 Đã nhận đủ – '+kyNote(k),`
+    <div class="kv"><span>${esc(h.ct)}</span><div class="debtv">${money(k.amount)} đ</div></div>
+    <div class="row2"><div class="fld"><label>Ngày nhận tiền</label><input type="date" id="yDate" value="${today()}"></div>
+      <div class="fld"><label>Hình thức</label><select id="yMethod" onchange="if(this.value==='CK')$('#yRecv').value='${esc(COMPANY_PAYER)}'">${METHODS.map(m=>`<option value="${m}">${m==='CK'?'Chuyển khoản':'Tiền mặt'}</option>`).join('')}</select></div></div>
+    <div class="fld"><label>Người nhận tiền</label><select id="yRecv">${[...new Set([...cfg.receivers,COMPANY_PAYER])].map(r=>`<option>${esc(r)}</option>`).join('')}</select></div>`,
+  ()=>{
+    const date=$('#yDate').value||today();
+    const pay={date,amount:Number(k.amount)||0,method:$('#yMethod').value,receiver:$('#yRecv').value.trim(),note:kyNote(k),handed:false};
+    closeModal(); saveRec({...h,pays:[...(h.pays||[]),pay],kys:h.kys.map((x,j)=>j===i?{...x,paid:date}:x)});
+    toast('Đã thu '+money(k.amount)+' đ – '+kyNote(k));
+  },'Xác nhận đã thu');
+}
+async function kyUnpaid(id,i){
+  const h=getHs(id), k=h.kys[i];
+  if(!await ask(`Bỏ đánh dấu đã thu ${kyNote(k)}?<div class="hint">Khoản thu ${money(k.amount)} đ ghi lúc đó cũng bị xóa.</div>`,'Bỏ')) return;
+  const pays=(h.pays||[]).slice(), j=pays.findIndex(p=>p.note===kyNote(k)&&Number(p.amount)===Number(k.amount));
+  if(j>=0) pays.splice(j,1);
+  saveRec({...h,pays,kys:h.kys.map((x,n)=>n===i?{...x,paid:''}:x)});
+}
 async function delKy(id,i){ if(!await ask('Xóa lần bảo trì này?','Xóa')) return; const h=getHs(id), kys=h.kys.slice(); kys.splice(i,1); saveRec({...h,kys}); }
 
 // HĐ bảo trì / bảo hành sắp hết hạn (30 ngày tới) hoặc đã hết hạn dưới 30 ngày, chưa có BG gia hạn đang làm
@@ -1290,6 +1320,10 @@ async function askBack(id,status){
 /* ---- thanh toán ---- */
 function openPayForm(id){
   const h=getHs(id);
+  // HĐ bảo trì thu theo lần: chọn lần bảo trì đã thu → đánh dấu luôn lần đó (ô X bên app Tổng hợp hiện ₫)
+  const unpaid=isPer(h)?(h.kys||[]).map((k,i)=>({k,i})).filter(o=>!o.k.paid):[];
+  if(unpaid.length) return openModal('💰 Thu phí bảo trì – '+esc(h.ct),`<div class="hint">Chọn lần bảo trì khách đã trả:</div>
+    ${unpaid.map(o=>`<div class="kv" style="align-items:center"><span><b>Tháng ${ymTxt(o.k.month)}</b> · ngày ${fmtD(o.k.date)}${o.k.sent?' · đã gửi ĐNTT':''}</span><span><b>${money(o.k.amount)} đ</b> <button class="btn sm pri" onclick="kyPaidForm('${h.id}',${o.i})">💵 Đã nhận đủ</button></span></div>`).join('')}`);
   openModal('💰 Ghi tiền khách thanh toán',`
     <div class="kv"><span>Còn nợ</span><div class="debtv">${money(h.debt)} đ</div></div>
     <div class="row2"><div class="fld"><label>Ngày thanh toán</label><input type="date" id="pDate" value="${today()}"></div>
@@ -1582,7 +1616,7 @@ async function printQuote(id){
 }
 
 /* ================= CÔNG VĂN (thông báo hết hạn, đề nghị TT, nhắc nợ, tạm ngưng) ================= */
-// Ô tự điền trong mẫu: {KHACH} {DIA_CHI} {SO_HD} {HET_HAN} {SO_TIEN} {BANG_CHU} {HAN_TT} {HAN_CU} {NOI_DUNG} {LAN} {NGAY_NGUNG} {THANG} {TAI_KHOAN} {NGUOI_KY} {SDT_KY}
+// Ô tự điền trong mẫu: {NGAY_BT} {KHACH} {DIA_CHI} {SO_HD} {HET_HAN} {SO_TIEN} {BANG_CHU} {HAN_TT} {HAN_CU} {NOI_DUNG} {LAN} {NGAY_NGUNG} {THANG} {TAI_KHOAN} {NGUOI_KY} {SDT_KY}
 // **chữ đậm**, *chữ nghiêng*, mỗi dòng = 1 đoạn
 const CV_DEF = [
   { key:'het_han', icon:'⏳', name:'Thông báo hết hạn HĐ bảo trì', title:'THÔNG BÁO', vv:'Hết hạn hợp đồng bảo trì thang máy và đề nghị gia hạn',
@@ -1601,6 +1635,15 @@ Hình thức thanh toán: tiền mặt hoặc chuyển khoản, thông tin chuy�
 {TAI_KHOAN}
 Thời hạn thanh toán: trước ngày **{HAN_TT}**.
 Rất mong Quý khách sắp xếp thanh toán đúng hạn. Trân trọng kính chào!` },
+  { key:'dntt_bt', icon:'💵', name:'Đề nghị thanh toán phí bảo trì (thu theo lần)', title:'GIẤY ĐỀ NGHỊ THANH TOÁN', vv:'Đề nghị thanh toán phí bảo trì thang máy tháng {THANG}',
+    body:`Căn cứ hợp đồng / báo giá bảo trì thang máy số {SO_HD} giữa Quý khách và Công ty Cổ phần Thang máy Hiệp Đức;
+Căn cứ việc Công ty đã thực hiện **bảo trì định kỳ thang máy** tại **{DIA_CHI}** vào ngày **{NGAY_BT}** (tháng {THANG});
+Công ty Cổ phần Thang máy Hiệp Đức kính đề nghị Quý khách thanh toán phí bảo trì số tiền: **{SO_TIEN} đồng**
+*(Bằng chữ: {BANG_CHU}).*
+Hình thức thanh toán: tiền mặt hoặc chuyển khoản, thông tin chuyển khoản như sau:
+{TAI_KHOAN}
+Thời hạn thanh toán: trước ngày **{HAN_TT}**.
+Trân trọng cảm ơn sự hợp tác của Quý khách!` },
   { key:'nhac_no', icon:'🔔', name:'Nhắc thanh toán công nợ quá hạn', title:'THÔNG BÁO NHẮC THANH TOÁN', vv:'Nhắc thanh toán công nợ quá hạn (lần {LAN})',
     body:`Công ty Cổ phần Thang máy Hiệp Đức xin gửi lời chào trân trọng đến Quý khách.
 Theo số liệu theo dõi của Công ty, khoản thanh toán cho **{NOI_DUNG}** (báo giá / hợp đồng số {SO_HD}) với số tiền **{SO_TIEN} đồng** *(bằng chữ: {BANG_CHU})* có hạn thanh toán ngày {HAN_CU}, đến nay Công ty vẫn chưa nhận được.
@@ -1619,10 +1662,10 @@ Trân trọng kính chào!` }
 const CV_FIELDS = {
   KHACH:'Khách hàng', DIA_CHI:'Địa chỉ công trình', SO_HD:'Số HĐ / BG', HET_HAN:'Ngày hết hạn HĐ', SO_TIEN:'Số tiền (đ)', HAN_TT:'Hạn thanh toán',
   HAN_CU:'Hạn TT đã quá', NOI_DUNG:'Nội dung công việc', LAN:'Lần nhắc', NGAY_NGUNG:'Ngày tạm ngưng', THANG:'Tháng', TAI_KHOAN:'Tài khoản nhận tiền',
-  NGUOI_KY:'Người liên hệ (ký)', SDT_KY:'SĐT người ký'
+  NGUOI_KY:'Người liên hệ (ký)', SDT_KY:'SĐT người ký', NGAY_BT:'Ngày bảo trì'
 };
-const CV_DATE = ['HET_HAN','HAN_TT','HAN_CU','NGAY_NGUNG'];
-const cvMau = () => { const L=(DB.mau||[]).filter(m=>!String(m.key).startsWith('__')); return L.length?L:CV_DEF; };
+const CV_DATE = ['HET_HAN','HAN_TT','HAN_CU','NGAY_NGUNG','NGAY_BT'];
+const cvMau = () => { const L=(DB.mau||[]).filter(m=>!String(m.key).startsWith('__')); return L.length?L.concat(CV_DEF.filter(d=>!L.some(m=>m.key===d.key))):CV_DEF; };
 const keepHd = list => list.concat((DB.mau||[]).filter(m=>String(m.key).startsWith('__')));   // giữ mẫu HĐBT khi lưu mẫu công văn
 const docName = k => k==='hdbt'?'Hợp đồng bảo trì':mauOf(k).name;
 const mauOf = k => cvMau().find(m=>m.key===k) || CV_DEF.find(m=>m.key===k) || cvMau()[0];
@@ -1647,7 +1690,7 @@ function cvAuto(o){
   const h=o.hsId?getHs(o.hsId):null, c=DB.ct.find(x=>norm(x.name)===norm(o.ct||(h&&h.ct)||''));
   const f={ KHACH:(h&&h.ct)||(c&&c.name)||o.ct||'', DIA_CHI:(h&&h.addr)||(c&&c.addr)||'', SO_HD:h?(h.soHD||h.soBG||''):'',
     HET_HAN:(c&&/^\d{4}-/.test(c.han||'')?c.han:(h&&h.bt_end)||''), SO_TIEN:'', HAN_TT:addDays(today(),7), HAN_CU:h&&h.due||'', NOI_DUNG:h?plain(h.request):'',
-    LAN:'1', NGAY_NGUNG:addDays(today(),7), THANG:o.thang?ymTxt(o.thang):'', TAI_KHOAN:cfg.bank, NGUOI_KY:cfg.signName, SDT_KY:cfg.signPhone };
+    LAN:'1', NGAY_NGUNG:addDays(today(),7), THANG:o.thang?ymTxt(o.thang):'', NGAY_BT:o.ngay||'', TAI_KHOAN:cfg.bank, NGUOI_KY:cfg.signName, SDT_KY:cfg.signPhone };
   if(h){ f.SO_TIEN=money(o.amount||(h.debt>0?h.debt:h.total)); }
   if(o.amount) f.SO_TIEN=money(o.amount);
   if(o.thang) f.NOI_DUNG=`bảo trì thang máy tháng ${ymTxt(o.thang)}`;
@@ -1791,6 +1834,17 @@ function openMau(i){
 }
 async function resetMau(){ if(!await ask('Khôi phục 4 mẫu gốc? Mẫu tự thêm sẽ mất.','Khôi phục')) return; DB.mau=keepHd(CV_DEF.map(m=>({...m}))); sync('saveMau',{mau:DB.mau}); toast('Đã khôi phục'); }
 
+/* ---- ĐNTT bảo trì (HĐ thu theo lần): chọn công trình → ghi lần bảo trì → in đề nghị TT ---- */
+function openDnttBt(){
+  const L=live().filter(h=>isPer(h)&&h.status==='Khách đồng ý').sort((a,b)=>String(a.ct).localeCompare(String(b.ct),'vi'));
+  if(!L.length) return openModal('ĐNTT bảo trì','<div class="hint">Chưa có hồ sơ bảo trì <b>thu theo lần</b> nào đang hiệu lực (khách đã đồng ý).<br>Tạo báo giá bảo trì, chọn "Thanh toán: sau mỗi lần bảo trì".</div>');
+  openModal('💵 ĐNTT bảo trì – chọn công trình',`
+    <input id="dbQ" placeholder="🔍 Tìm công trình…" oninput="dbFilter()" style="width:100%;margin-bottom:8px">
+    <div id="dbList" class="newgrid" style="grid-template-columns:1fr">${L.map(h=>{ const last=(h.kys||[]).slice().sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0];
+      return `<button data-q="${esc(norm(h.ct+' '+h.addr))}" onclick="openKyForm('${h.id}',true)" style="text-align:left"><b>${esc(h.ct)}</b><small>${esc(h.addr||'')}${last?` · lần gần nhất ${ymTxt(last.month)}${last.paid?' (đã thu)':' (chưa thu)'}`:''}</small></button>`; }).join('')}</div>`);
+}
+function dbFilter(){ const q=norm($('#dbQ').value); $$('#dbList button').forEach(b=>b.style.display=!q||b.dataset.q.includes(q)?'':'none'); }
+
 /* ---- nút TẠO MỚI: chọn loại ---- */
 function openCreate(){
   openModal('Tạo mới',`<div class="newgrid">
@@ -1798,6 +1852,7 @@ function openCreate(){
     <button onclick="closeModal();openHsForm(null,null,'Bảo trì')"><span>📅</span><b>Báo giá bảo trì</b><small>Ký mới / gia hạn HĐ bảo trì</small></button>
     <button onclick="closeModal();openHsForm(null,null,'Kiểm định')"><span>⚖️</span><b>Báo giá kiểm định</b><small>Kiểm định an toàn định kỳ</small></button>
     <button onclick="openHdForm()"><span>📝</span><b>Hợp đồng bảo trì</b><small>Soạn HĐBT theo mẫu công ty</small></button>
+    <button onclick="openDnttBt()"><span>💵</span><b>ĐNTT bảo trì</b><small>Thu phí sau mỗi lần bảo trì</small></button>
     <button onclick="openCvForm()"><span>📄</span><b>Công văn</b><small>Hết hạn HĐ, đề nghị TT, nhắc nợ…</small></button>
   </div>`);
 }
