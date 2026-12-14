@@ -288,6 +288,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .lich td.nm .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:270px}
 .lich td.nm:hover b{color:#1d6fe0;text-decoration:underline}
 .lg.paid,.lich td.c.paid{background:#bfe8cf!important;color:#065f35!important}.lg.unpaid,.lich td.c.unpaid{box-shadow:inset 0 0 0 2px #f08a24}
+.lich td.c.fix,.lg.fix{position:relative}.lich td.c.fix::after,.lg.fix::after{content:'';position:absolute;top:0;right:0;border-style:solid;border-width:0 10px 10px 0;border-color:transparent #f08a24 transparent transparent}
 .lich td.c{text-align:center;min-width:44px;cursor:pointer;font-weight:600;border-right:1px solid var(--line2)}
 .lich td.c:hover{outline:2px solid #8fb0ec;outline-offset:-2px}
 .lich .yr{border-left:2px solid #0f3d6e}
@@ -810,6 +811,15 @@ function applyData(j) {
   });
   try { Object.assign(DB.alias, JSON.parse(store('th_alias') || '{}')); } catch (e) { }
   DB.hs = (j.hs || []).map(h => ({ ...h, d_nhan: String(h.d_nhan || '').slice(0, 10) }));
+  // sửa chữa / thay vật tư theo công trình + tháng (nhật ký đã chốt + hồ sơ báo giá sửa chữa) → tô góc ô lịch
+  DB.fix = {};
+  const fixAdd = (k, m, o) => { if (!k || !m) return; const a = ((DB.fix[k] = DB.fix[k] || {})[m] = DB.fix[k][m] || []); a.push(o); };
+  DB.nk.forEach(r => {
+    if (!/sửa/i.test(r.kind || '') && !/thay|sửa|hư|đổi|lắp/i.test(r.job || '')) return;
+    String(r.ct || '').split(' + ').forEach(n => fixAdd(norm(n), String(r.date).slice(0, 7), { date: r.date, who: r.nv, txt: (r.kind ? r.kind + ': ' : '') + (r.job || '') }));
+  });
+  DB.hs.filter(h => h.type === 'Sửa chữa' && !['Khách từ chối', 'Tiếp nhận', 'Đã báo giá', 'Giao NV mang đi', 'Đã đưa khách'].includes(h.status)).forEach(h =>
+    fixAdd(norm(h.ct), String(h.d_nhan).slice(0, 7), { date: h.d_nhan, who: 'BG ' + (h.soBG || ''), txt: h.items || h.request || '' }));
   // HĐ bảo trì thu theo lần: tháng nào đã thu tiền (kế toán bấm "Đã nhận đủ" bên app Báo giá)
   DB.perPay = {};
   DB.hs.filter(h => h.bt_pay === 'per' && h.status !== 'Khách từ chối').forEach(h => {
@@ -1501,7 +1511,7 @@ function viewLich() {
     <div class="sp"></div><button class="btn nvbtn" onclick="pushNV()" title="Chép danh sách công trình (tên, địa chỉ, SĐT) sang Sheet của app nhân viên">📤 Gửi DSBT cho app NV</button>
   </div>
   ${viewNvNew()}
-  <div class="legend"><span class="lg d">15</span> ngày đã đi <span class="lg f">X</span> lịch sắp tới <span class="lg m">X</span> có lịch chưa đi <span class="lg o">9</span> ngoài lịch <span class="lg s">9</span> đi sửa / việc khác <span class="lg paid">5 ₫</span> đã thu (HĐ thu theo lần) <span class="lg unpaid">5</span> chưa thu · bấm ô để sửa · bấm tên để sửa công trình</div>
+  <div class="legend"><span class="lg d">15</span> ngày đã đi <span class="lg f">X</span> lịch sắp tới <span class="lg m">X</span> có lịch chưa đi <span class="lg o">9</span> ngoài lịch <span class="lg s">9</span> đi sửa / việc khác <span class="lg paid">5 ₫</span> đã thu (HĐ thu theo lần) <span class="lg unpaid">5</span> chưa thu <span class="lg fix">5</span> có sửa chữa / thay vật tư (bấm ô để xem) · bấm ô để sửa · bấm tên để sửa công trình</div>
   <div class="panel scroll lichwrap"><table class="lich"><thead><tr><th>#</th><th class="nm">Công trình</th><th>Loại HĐ</th><th>Hết hạn</th><th>Còn</th>${months.map(m => `<th class="${m === M.ym ? 'cur' : ''} ${m === cur ? 'now' : ''} ${m.endsWith('-01') ? 'yr' : ''}">T${+m.slice(5)}<small>${m.slice(2, 4)}</small></th>`).join('')}</tr></thead><tbody>${html || `<tr><td colspan="${5 + months.length}" class="empty">Chưa có lịch – vào ⚙ Cài đặt → "Nhập lịch từ file FINAL" (làm 1 lần)</td></tr>`}</tbody></table></div>`;
 }
 // cuộn ngang bảng lịch tới tháng hiện tại (cột tên công trình đứng yên)
@@ -1521,14 +1531,17 @@ function cellHtml(k, m, cell) {
     if (pp[m]) { pay = 'paid'; tip = 'Đã thu phí BT ' + fmtD(pp[m]); }
     else { pay = 'unpaid'; tip = 'Đã đi bảo trì – chưa thu phí (HĐ thu theo lần)'; }
   }
-  return `<td class="c ${cls} ${pay} ${m.endsWith('-01') ? 'yr' : ''}" ${tip ? `title="${esc(tip)}"` : ''} onclick="editCell(${J(k)},'${m}')">${esc(v)}${pay === 'paid' ? ' ₫' : ''}</td>`;
+  const fx = ((DB.fix || {})[norm((ctBy(k) || {}).name)] || {})[m];
+  if (fx) tip = (tip ? tip + '\n' : '') + 'Sửa chữa / thay vật tư:\n' + fx.map(f => `${fmtD(f.date)} ${f.txt}`).join('\n');
+  return `<td class="c ${cls} ${pay} ${fx ? 'fix' : ''} ${m.endsWith('-01') ? 'yr' : ''}" ${tip ? `title="${esc(tip)}"` : ''} onclick="editCell(${J(k)},'${m}')">${esc(v)}${pay === 'paid' ? ' ₫' : ''}</td>`;
 }
 function editCell(k, m) {
   const c = ctBy(k); const cell = (DB.lich[k] || {})[m] || { v: '', x: false };
   openModal(`${esc(c.name)} – tháng ${ymTxt(m)}`, `
     <label class="chk"><input type="checkbox" id="eX" ${cell.x ? 'checked' : ''}> Có lịch bảo trì (X)</label>
     <div class="fld"><label>Ngày đã đi</label><input id="eV" value="${esc(cell.v)}" placeholder="vd: 7 hoặc 7, 21 – để trống nếu chưa đi"></div>
-    ${m === M.ym ? '<div class="hint">Tháng đang tổng hợp: ngày đi sẽ được ghi lại khi chốt tháng.</div>' : ''}`,
+    ${m === M.ym ? '<div class="hint">Tháng đang tổng hợp: ngày đi sẽ được ghi lại khi chốt tháng.</div>' : ''}
+    ${(((DB.fix || {})[norm(c.name)] || {})[m] || []).length ? `<div class="sec"><h4>🔧 Sửa chữa / thay vật tư tháng ${ymTxt(m)}</h4>${DB.fix[norm(c.name)][m].map(f => `<div class="brk"><span>${fmtD(f.date)} · ${esc(f.who || '')}</span><span>${esc(f.txt)}</span></div>`).join('')}</div>` : ''}`,
   async () => {
     const item = { ct: c.name, addr: c.addr || '', month: m, v: $('#eV').value.trim(), x: $('#eX').checked };
     closeModal(); (DB.lich[k] = DB.lich[k] || {})[m] = { v: item.v, x: item.x }; buildIndex(); recompute(); render();
