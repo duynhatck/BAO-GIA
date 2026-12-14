@@ -281,12 +281,13 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .lich{font-size:12.5px}
 .lich th{position:sticky;top:0;z-index:2;background:#0f3d6e;color:#fff;text-align:center;padding:7px 4px}
 .lich th small{display:block;font-size:10px;opacity:.7}
-.lich th.cur{background:#ffd166;color:#0f3d6e}
+.lich th.cur{background:#ffd166;color:#0f3d6e}.lich th.now{box-shadow:inset 0 -4px 0 #22c55e}
 .lich td{padding:5px 6px;border-bottom:1px solid var(--line2);vertical-align:middle}
 .lich td.nm{min-width:220px;max-width:280px;cursor:pointer;position:sticky;left:0;background:#fff;z-index:1}
 .lich th.nm{position:sticky;left:0;z-index:3}
 .lich td.nm .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:270px}
 .lich td.nm:hover b{color:#1d6fe0;text-decoration:underline}
+.lg.paid,.lich td.c.paid{background:#bfe8cf!important;color:#065f35!important}.lg.unpaid,.lich td.c.unpaid{box-shadow:inset 0 0 0 2px #f08a24}
 .lich td.c{text-align:center;min-width:44px;cursor:pointer;font-weight:600;border-right:1px solid var(--line2)}
 .lich td.c:hover{outline:2px solid #8fb0ec;outline-offset:-2px}
 .lich .yr{border-left:2px solid #0f3d6e}
@@ -809,6 +810,12 @@ function applyData(j) {
   });
   try { Object.assign(DB.alias, JSON.parse(store('th_alias') || '{}')); } catch (e) { }
   DB.hs = (j.hs || []).map(h => ({ ...h, d_nhan: String(h.d_nhan || '').slice(0, 10) }));
+  // HĐ bảo trì thu theo lần: tháng nào đã thu tiền (kế toán bấm "Đã nhận đủ" bên app Báo giá)
+  DB.perPay = {};
+  DB.hs.filter(h => h.bt_pay === 'per' && h.status !== 'Khách từ chối').forEach(h => {
+    const o = DB.perPay[norm(h.ct)] = DB.perPay[norm(h.ct)] || {};
+    (h.kys || []).forEach(k => { if (k.paid) o[k.month] = k.paid; else if (!o[k.month]) o[k.month] = ''; });
+  });
   DB.nvNew = j.nvNew || [];
   DB.closed = {}; (j.closed || []).forEach(r => { DB.closed[String(r.month).slice(0, 7)] = r.time; });
   buildIndex();
@@ -903,7 +910,10 @@ async function loadAll() {
     toast('Không tải được dữ liệu: ' + e.message, true);
   }
   // máy mới / máy khác: tháng chưa có bản nháp thì dựng lại từ dữ liệu đã chốt trên Sheet
-  if (M && !M.files.length && !M.extra.length) openMonth(M.ym); else if (M) recompute();
+  // tháng mặc định tính lại khi đã biết tháng nào đã chốt (trừ khi kế toán tự chọn tháng)
+  const def = thisMonth();
+  if (!UI.pickedMonth && M && M.ym !== def && !M.files.some(f => !f.srv) && !M.extra.length) openMonth(def);
+  else if (M && !M.files.length && !M.extra.length) openMonth(M.ym); else if (M) recompute();
   render();
 }
 
@@ -1175,7 +1185,12 @@ function setTab(t) { UI.tab = t; $$('.tab').forEach(b => b.classList.toggle('on'
 function render() {
   const v = $('#view'); if (!v) return;
   if (UI.tab === 'th') v.innerHTML = viewMonth();
-  else if (UI.tab === 'lich') v.innerHTML = viewLich();
+  else if (UI.tab === 'lich') {
+    const w0 = $('.lichwrap'), sl = w0 ? w0.scrollLeft : null, st = w0 ? w0.scrollTop : 0;
+    v.innerHTML = viewLich();
+    const w = $('.lichwrap');
+    if (w && sl != null) { w.scrollLeft = sl; w.scrollTop = st; } else lichToNow(false);   // mở tab lịch: tự cuộn tới tháng này
+  }
   else v.innerHTML = viewTra();
 }
 
@@ -1187,7 +1202,7 @@ function viewMonth() {
   const pct = k.lich ? Math.round(k.done * 100 / k.lich) : 0;
   return `
   <div class="bar">
-    <div class="mpick"><label>Tháng tổng hợp</label><input type="month" value="${M.ym}" onchange="if(this.value){openMonth(this.value);render()}"></div>
+    <div class="mpick"><label>Tháng tổng hợp</label><input type="month" value="${M.ym}" onchange="if(this.value){UI.pickedMonth=1;openMonth(this.value);render()}"></div>
     ${closed ? `<span class="pill c-green">Đã chốt ${esc(fmtD(String(closed).slice(0, 10)))}</span>` : `<span class="pill c-amber">Chưa chốt</span>`}
     <div class="sp"></div>
     <button class="btn xlbtn" onclick="exportExcel()">📊 Xuất Excel</button>
@@ -1459,8 +1474,11 @@ async function closeMonth() {
 /* ---------- TAB 2: LỊCH BẢO TRÌ ---------- */
 function viewLich() {
   if (!M) openMonth(thisMonth());
-  const start = UI.lstart || ymAdd(M.ym, -11);
-  const months = Array.from({ length: 18 }, (_, i) => ymAdd(start, i));
+  // từ 12 tháng trước tới hết 12/2027 (hoặc 6 tháng sau tháng này nếu đã qua 2027), kéo ngang để xem
+  const cur = today().slice(0, 7);
+  const start = UI.lstart || ymAdd(cur, -12);
+  let end = cur > '2027-06' ? ymAdd(cur, 6) : '2027-12';
+  const months = []; for (let m = start; m <= end && months.length < 60; m = ymAdd(m, 1)) months.push(m);
   const q = norm(UI.lq);
   let list = ctSorted();
   if (q) list = list.filter(c => norm(c.name + ' ' + c.addr + ' ' + c.phone).includes(q));
@@ -1478,19 +1496,31 @@ function viewLich() {
   return `<div class="bar">
     <div class="search"><span>🔍</span><input placeholder="Tìm công trình, địa chỉ, SĐT…" value="${esc(UI.lq)}" oninput="UI.lq=this.value;clearTimeout(window._lt);window._lt=setTimeout(()=>{render();const i=$('.search input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)"></div>
     <select class="sel" onchange="UI.lreg=this.value;render()"><option value="">Tất cả khu vực</option>${regs.map(r => `<option ${r === UI.lreg ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
-    <button class="btn sm" onclick="UI.lstart=ymAdd('${start}',-6);render()">◀ 6 tháng</button><button class="btn sm" onclick="UI.lstart=ymAdd('${start}',6);render()">6 tháng ▶</button>
+    <button class="btn sm" onclick="UI.lstart=ymAdd('${start}',-6);render()" title="Hiện thêm 6 tháng cũ hơn">◀ Thêm 6 tháng trước</button><button class="btn sm" onclick="lichToNow()">⟳ Về tháng này</button>
     <div class="sp"></div><button class="btn nvbtn" onclick="pushNV()" title="Chép danh sách công trình (tên, địa chỉ, SĐT) sang Sheet của app nhân viên">📤 Gửi DSBT cho app NV</button>
   </div>
   ${viewNvNew()}
-  <div class="legend"><span class="lg d">15</span> ngày đã đi <span class="lg f">X</span> lịch sắp tới <span class="lg m">X</span> có lịch chưa đi <span class="lg o">9</span> ngoài lịch <span class="lg s">9</span> đi sửa / việc khác · bấm ô để sửa · bấm tên để sửa công trình</div>
-  <div class="panel scroll lichwrap"><table class="lich"><thead><tr><th>#</th><th class="nm">Công trình</th><th>Loại HĐ</th><th>Hết hạn</th><th>Còn</th>${months.map(m => `<th class="${m === M.ym ? 'cur' : ''} ${m.endsWith('-01') ? 'yr' : ''}">T${+m.slice(5)}<small>${m.slice(2, 4)}</small></th>`).join('')}</tr></thead><tbody>${html || `<tr><td colspan="${5 + months.length}" class="empty">Chưa có lịch – vào ⚙ Cài đặt → "Nhập lịch từ file FINAL" (làm 1 lần)</td></tr>`}</tbody></table></div>`;
+  <div class="legend"><span class="lg d">15</span> ngày đã đi <span class="lg f">X</span> lịch sắp tới <span class="lg m">X</span> có lịch chưa đi <span class="lg o">9</span> ngoài lịch <span class="lg s">9</span> đi sửa / việc khác <span class="lg paid">5 ₫</span> đã thu (HĐ thu theo lần) <span class="lg unpaid">5</span> chưa thu · bấm ô để sửa · bấm tên để sửa công trình</div>
+  <div class="panel scroll lichwrap"><table class="lich"><thead><tr><th>#</th><th class="nm">Công trình</th><th>Loại HĐ</th><th>Hết hạn</th><th>Còn</th>${months.map(m => `<th class="${m === M.ym ? 'cur' : ''} ${m === cur ? 'now' : ''} ${m.endsWith('-01') ? 'yr' : ''}">T${+m.slice(5)}<small>${m.slice(2, 4)}</small></th>`).join('')}</tr></thead><tbody>${html || `<tr><td colspan="${5 + months.length}" class="empty">Chưa có lịch – vào ⚙ Cài đặt → "Nhập lịch từ file FINAL" (làm 1 lần)</td></tr>`}</tbody></table></div>`;
+}
+// cuộn ngang bảng lịch tới tháng hiện tại (cột tên công trình đứng yên)
+function lichToNow(smooth) {
+  const w = $('.lichwrap'), th = $('.lich th.now'); if (!w || !th) return;
+  const nm = $('.lich th.nm'); w.scrollTo({ left: Math.max(0, th.offsetLeft - (nm ? nm.offsetWidth : 0) - 3 * th.offsetWidth), behavior: smooth === false ? 'auto' : 'smooth' });
 }
 function cellHtml(k, m, cell) {
   let v = cell ? (cell.v || (cell.x ? 'X' : '')) : '', cls = '';
   if (M && m === M.ym && M.R.status[k]) { const o = M.R.status[k]; v = o.days.join(', ') || 'X'; cls = { 'Đã bảo trì': 'd', 'Chưa đi': 'm', 'Ngoài lịch': 'o', 'Đi sửa': 's', 'Việc khác': 's', 'CT mới': 's' }[o.s]; }
   else if (v === 'X') cls = m < (M ? M.ym : today().slice(0, 7)) ? 'm' : 'f';
   else if (v) cls = cell && cell.x ? 'd' : 'o';
-  return `<td class="c ${cls} ${m.endsWith('-01') ? 'yr' : ''}" onclick="editCell(${J(k)},'${m}')">${esc(v)}</td>`;
+  // HĐ thu theo lần: đã đi bảo trì mà chưa thu → viền cam; đã thu → nền xanh + ₫
+  let pay = '', tip = '';
+  const pp = (DB.perPay || {})[norm((ctBy(k) || {}).name)];
+  if (pp && /\d/.test(v)) {
+    if (pp[m]) { pay = 'paid'; tip = 'Đã thu phí BT ' + fmtD(pp[m]); }
+    else { pay = 'unpaid'; tip = 'Đã đi bảo trì – chưa thu phí (HĐ thu theo lần)'; }
+  }
+  return `<td class="c ${cls} ${pay} ${m.endsWith('-01') ? 'yr' : ''}" ${tip ? `title="${esc(tip)}"` : ''} onclick="editCell(${J(k)},'${m}')">${esc(v)}${pay === 'paid' ? ' ₫' : ''}</td>`;
 }
 function editCell(k, m) {
   const c = ctBy(k); const cell = (DB.lich[k] || {})[m] || { v: '', x: false };
